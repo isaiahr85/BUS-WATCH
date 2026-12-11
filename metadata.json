@@ -1,0 +1,6 @@
+{
+  "name": "Hele-On Twin",
+  "description": "Hawaiʻi Island Hele-On Bus Digital Twin & Transit Intelligence Simulator with multi-layer OSM/Satellite map, local Room crowdsourced sightings, and Gemini Vision & predictive analytics.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

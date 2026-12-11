@@ -1,0 +1,1591 @@
+<!DOCTYPE html>
+<html lang="en" class="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>CIMOP // Hawaiʻi Island AI Street Ops & Mobile Intelligence</title>
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Google Fonts: Inter & JetBrains Mono -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@500;700;800&display=swap" rel="stylesheet">
+  <!-- Font Awesome -->
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css" />
+
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'sans-serif'],
+            mono: ['JetBrains Mono', 'monospace'],
+          },
+          colors: {
+            cimop: {
+              bg: '#090d16',
+              card: '#111827',
+              sub: '#0d1322',
+              border: '#1f2937'
+            }
+          }
+        }
+      }
+    }
+  </script>
+  <style>
+    ::-webkit-scrollbar { width: 6px; height: 6px; }
+    ::-webkit-scrollbar-track { background: #090d16; }
+    ::-webkit-scrollbar-thumb { background: #334155; border-radius: 9999px; }
+    ::-webkit-scrollbar-thumb:hover { background: #475569; }
+
+    @keyframes radarPing {
+      0% { transform: scale(0.85); opacity: 0.95; }
+      75% { transform: scale(2.1); opacity: 0; }
+      100% { transform: scale(2.1); opacity: 0; }
+    }
+    .radar-ping {
+      transform-origin: center;
+      transform-box: fill-box;
+      animation: radarPing 2.2s cubic-bezier(0, 0, 0.2, 1) infinite;
+    }
+
+    .whiteboard-surface {
+      background: radial-gradient(circle at 20% 20%, #ffffff 0%, #f1f5f9 100%);
+      box-shadow: inset 0 2px 8px rgba(15, 23, 42, 0.15), 0 10px 25px -5px rgba(0, 0, 0, 0.6);
+    }
+
+    input[type="range"] {
+      accent-color: #06b6d4;
+    }
+  </style>
+</head>
+<body class="bg-cimop-bg text-slate-100 font-sans antialiased selection:bg-cyan-500 selection:text-slate-950 overflow-x-hidden">
+
+  <!-- Toast Notification Stack -->
+  <div id="toast-container" class="fixed bottom-4 right-4 z-50 flex flex-col gap-2 max-w-sm w-full pointer-events-none px-4 sm:px-0"></div>
+
+  <!-- ===================================================================== -->
+  <!-- 1. TOP COMMAND HEADER & NAVIGATION TABS                               -->
+  <!-- ===================================================================== -->
+  <header class="sticky top-0 z-40 bg-cimop-card/95 backdrop-blur-md border-b border-slate-800 shadow-2xl">
+    <div class="max-w-[1680px] mx-auto px-3 sm:px-6 py-3 space-y-3">
+      
+      <!-- Top Row: Brand, Selectors & View Switcher -->
+      <div class="flex flex-col xl:flex-row xl:items-center xl:justify-between gap-3">
+        
+        <!-- Brand Identity -->
+        <div class="flex items-center justify-between gap-3">
+          <div class="flex items-center gap-3">
+            <div class="w-10 h-10 rounded-xl bg-gradient-to-br from-cyan-400 via-emerald-500 to-teal-700 flex items-center justify-center text-slate-950 font-extrabold text-lg shadow-lg shadow-cyan-500/20 shrink-0">
+              <i class="fa-solid fa-layer-group"></i>
+            </div>
+            <div>
+              <div class="flex flex-wrap items-center gap-2">
+                <h1 class="font-extrabold text-sm sm:text-base md:text-lg tracking-tight text-white">
+                  CIMOP <span class="text-cyan-400 font-mono">//</span> Hawaiʻi Island AI Street Ops & Mobile Intelligence
+                </h1>
+                <span class="text-[10px] font-mono font-bold px-2 py-0.5 rounded bg-emerald-500/15 text-emerald-400 border border-emerald-500/30">
+                  COP LIVE • GIS v8.3
+                </span>
+              </div>
+              <p class="text-[11px] text-slate-400 flex items-center gap-2">
+                <span class="w-2 h-2 rounded-full bg-emerald-400 animate-pulse"></span>
+                Spatial Pipeline: PostGIS + BigQuery GIS + Vertex AI Spatio-Temporal GNN
+              </p>
+            </div>
+          </div>
+
+          <!-- Mobile Quick Check-In -->
+          <button onclick="triggerSafetyCheckIn()" class="xl:hidden px-3 py-2 rounded-xl bg-emerald-500/20 border border-emerald-500/50 text-emerald-300 text-xs font-bold flex items-center gap-1.5 shrink-0 cursor-pointer">
+            <i class="fa-solid fa-shield-heart"></i> Check-In
+          </button>
+        </div>
+
+        <!-- Quadrant & Role Selectors + View Switcher -->
+        <div class="flex flex-wrap items-center gap-2">
+          <!-- Quadrant Selector -->
+          <div class="bg-cimop-sub border border-slate-700 rounded-xl px-2.5 py-1.5 flex items-center gap-2">
+            <i class="fa-solid fa-compass text-cyan-400 text-xs"></i>
+            <div>
+              <label for="quadrantSelector" class="block text-[9px] uppercase tracking-wider text-slate-400 font-bold">Island Quadrant</label>
+              <select id="quadrantSelector" onchange="handleQuadrantChange(this.value)" class="bg-transparent text-white font-bold text-xs focus:outline-none cursor-pointer">
+                <option value="all" class="bg-slate-900">All Hawaiʻi Island (4 Quadrants)</option>
+                <option value="east" class="bg-slate-900">East Hawaiʻi (Hilo – Puna)</option>
+                <option value="west" class="bg-slate-900">West Hawaiʻi (Kailua-Kona)</option>
+                <option value="north" class="bg-slate-900">North Hawaiʻi (Waimea – Kohala)</option>
+                <option value="south" class="bg-slate-900">South Hawaiʻi (Volcano – Kaʻū)</option>
+              </select>
+            </div>
+          </div>
+
+          <!-- Operator Role Selector -->
+          <div class="bg-cimop-sub border border-amber-500/40 rounded-xl px-2.5 py-1.5 flex items-center gap-2">
+            <i class="fa-solid fa-user-tag text-amber-400 text-xs"></i>
+            <div>
+              <label for="roleSelector" class="block text-[9px] uppercase tracking-wider text-amber-400 font-bold">Operator Role</label>
+              <select id="roleSelector" onchange="handleRoleChange(this.value)" class="bg-transparent text-white font-bold text-xs focus:outline-none cursor-pointer">
+                <option value="vendor" class="bg-slate-900">Street Vendor / Pop-Up</option>
+                <option value="signholder" class="bg-slate-900">Sign Holder / Local Marketer</option>
+                <option value="performer" class="bg-slate-900">Performer / Busker</option>
+                <option value="outreach" class="bg-slate-900">Community Outreach</option>
+                <option value="mutualaid" class="bg-slate-900">Mutual Aid / Panhandler</option>
+              </select>
+            </div>
+          </div>
+
+          <!-- Main View Switcher Tabs -->
+          <nav class="flex items-center bg-cimop-sub p-1 rounded-xl border border-slate-800 w-full sm:w-auto">
+            <button onclick="switchMainView('cop')" id="tab-cop" class="view-tab flex-1 sm:flex-initial px-3 py-1.5 rounded-lg text-xs font-bold bg-cyan-500 text-slate-950 transition cursor-pointer">
+              <i class="fa-solid fa-map mr-1"></i> Operational COP & GIS Heat Map
+            </button>
+            <button onclick="switchMainView('engine')" id="tab-engine" class="view-tab flex-1 sm:flex-initial px-3 py-1.5 rounded-lg text-xs font-bold text-slate-300 hover:text-white transition cursor-pointer">
+              <i class="fa-solid fa-calculator mr-1"></i> AI Yield Engine & Simulator
+            </button>
+            <button onclick="switchMainView('roadmap')" id="tab-roadmap" class="view-tab flex-1 sm:flex-initial px-3 py-1.5 rounded-lg text-xs font-bold text-slate-300 hover:text-white transition cursor-pointer">
+              <i class="fa-solid fa-diagram-project mr-1"></i> 3-Phase Integration Roadmap
+            </button>
+          </nav>
+        </div>
+      </div>
+
+      <!-- Live Telemetry Status Bar (5 Authoritative Streams) -->
+      <div class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-2 text-xs">
+        <div class="bg-cimop-sub border border-slate-800 rounded-xl px-3 py-1.5 flex items-center gap-2.5">
+          <i class="fa-solid fa-road text-amber-400 text-sm"></i>
+          <div class="leading-tight truncate">
+            <div class="text-[10px] uppercase tracking-wider text-slate-400 font-semibold">HDOT Corridor Flow</div>
+            <div id="telem-hdot" class="font-mono font-bold text-slate-100 truncate">Hwy 130/11: 38 mph • Bottleneck</div>
+          </div>
+        </div>
+
+        <div class="bg-cimop-sub border border-slate-800 rounded-xl px-3 py-1.5 flex items-center gap-2.5">
+          <i class="fa-solid fa-wind text-cyan-400 text-sm"></i>
+          <div class="leading-tight truncate">
+            <div class="text-[10px] uppercase tracking-wider text-slate-400 font-semibold">NWS Radar / Wind / UV</div>
+            <div id="telem-nws" class="font-mono font-bold text-slate-100 truncate">ENE 16kt • Rain 0.12" • UV 9</div>
+          </div>
+        </div>
+
+        <div class="bg-cimop-sub border border-amber-500/30 rounded-xl px-3 py-1.5 flex items-center gap-2.5">
+          <i class="fa-solid fa-volcano text-amber-400 text-sm"></i>
+          <div class="leading-tight truncate">
+            <div class="text-[10px] uppercase tracking-wider text-slate-400 font-semibold">USGS HVO / DOH Vog</div>
+            <div id="telem-vog" class="font-mono font-bold text-amber-300 truncate">Kīlauea WATCH • AQI 64 (Mod)</div>
+          </div>
+        </div>
+
+        <div class="bg-cimop-sub border border-slate-800 rounded-xl px-3 py-1.5 flex items-center gap-2.5">
+          <i class="fa-solid fa-bus text-emerald-400 text-sm"></i>
+          <div class="leading-tight truncate">
+            <div class="text-[10px] uppercase tracking-wider text-slate-400 font-semibold">Hele-On GTFS-RT</div>
+            <div id="telem-bus" class="font-mono font-bold text-emerald-400 truncate">28 Active Buses • Hubs On-Time</div>
+          </div>
+        </div>
+
+        <div class="col-span-2 sm:col-span-1 bg-cimop-sub border border-cyan-500/30 rounded-xl px-3 py-1.5 flex items-center gap-2.5">
+          <i class="fa-solid fa-ship text-cyan-400 text-sm"></i>
+          <div class="leading-tight truncate">
+            <div class="text-[10px] uppercase tracking-wider text-slate-400 font-semibold">Cruise / Event Multiplier</div>
+            <div id="telem-event" class="font-mono font-bold text-cyan-300 truncate">Base +0.15 (Weekend Market)</div>
+          </div>
+        </div>
+      </div>
+
+    </div>
+  </header>
+
+  <!-- HARD GUARDRAIL ALERT BANNER (Triggered when M_safety = 0 or Severe Hazard Active) -->
+  <div id="guardrail-banner" class="hidden bg-rose-950/95 border-b-2 border-rose-500 px-4 py-3 shadow-2xl">
+    <div class="max-w-[1680px] mx-auto flex flex-col md:flex-row items-start md:items-center justify-between gap-3">
+      <div class="flex items-start gap-3">
+        <div class="w-9 h-9 rounded-lg bg-rose-500 text-slate-950 flex items-center justify-center font-extrabold shrink-0 animate-pulse">
+          <i class="fa-solid fa-triangle-exclamation text-lg"></i>
+        </div>
+        <div>
+          <div class="flex items-center gap-2">
+            <span class="text-xs font-mono font-extrabold uppercase px-2 py-0.5 rounded bg-rose-500 text-slate-950">HARD GUARDRAIL TRIGGERED • M_safety = 0</span>
+            <span id="guardrail-zone-tag" class="text-xs font-mono text-rose-300 font-bold">ZONE ZEROED</span>
+          </div>
+          <p id="guardrail-message" class="text-xs sm:text-sm text-white font-semibold mt-1">
+            Active single-corridor closure / severe hazard detected. Automated Re-Route & Pivot Alert issued to sheltered indoor hubs (+0.35 resilience boost).
+          </p>
+        </div>
+      </div>
+      <button onclick="pivotToShelteredBackup()" class="px-4 py-2 rounded-xl bg-white hover:bg-rose-100 text-rose-950 font-extrabold text-xs shrink-0 transition cursor-pointer">
+        <i class="fa-solid fa-route mr-1"></i> Execute Sheltered Pivot
+      </button>
+    </div>
+  </div>
+
+  <!-- ===================================================================== -->
+  <!-- MAIN WORKSPACE CONTAINER                                              -->
+  <!-- ===================================================================== -->
+  <main class="max-w-[1680px] mx-auto px-3 sm:px-6 py-5 space-y-6">
+
+    <!-- =================================================================== -->
+    <!-- VIEW 1: OPERATIONAL COP & GIS HEAT MAP (PRIMARY LIVE VIEW)          -->
+    <!-- =================================================================== -->
+    <div id="view-cop" class="space-y-6">
+
+      <!-- TOP ROW: GIS 500M HEX-GRID MAP (8 COLS) + LAYER 1 REAL-TIME TELEMETRY & INCIDENT STREAM (4 COLS) -->
+      <div class="grid grid-cols-1 xl:grid-cols-12 gap-6">
+
+        <!-- LAYER 2: PREDICTIVE OPPORTUNITY HEAT MAP (GIS 500M HEX-GRID ACROSS HAWAI'I ISLAND) -->
+        <section class="xl:col-span-8 bg-cimop-card border border-slate-800 rounded-2xl p-4 sm:p-5 flex flex-col justify-between shadow-xl">
+          <div>
+            <!-- Header & Forecast Horizon Toggle -->
+            <div class="flex flex-col md:flex-row md:items-center justify-between gap-3 mb-3">
+              <div>
+                <h2 class="text-base sm:text-lg font-bold text-white flex items-center gap-2">
+                  <i class="fa-solid fa-draw-polygon text-cyan-400"></i>
+                  Hawaiʻi Island Predictive Opportunity Heat Map (500m Hex-Grid)
+                </h2>
+                <p class="text-xs text-slate-400">Click any 500m operational hex cell to inspect real-time $Y(z,t)$ yield, audience mix & compliance</p>
+              </div>
+
+              <!-- Horizon Toggle -->
+              <div class="flex items-center bg-cimop-sub p-1 rounded-xl border border-slate-800 self-start">
+                <button onclick="setForecastHorizon('4h')" id="hor-4h" class="horizon-btn px-2.5 py-1 rounded-lg text-xs font-bold bg-emerald-500 text-slate-950 transition cursor-pointer">Next 4 Hours</button>
+                <button onclick="setForecastHorizon('tomorrow')" id="hor-tomorrow" class="horizon-btn px-2.5 py-1 rounded-lg text-xs font-bold text-slate-300 hover:text-white transition cursor-pointer">Tomorrow</button>
+                <button onclick="setForecastHorizon('7d')" id="hor-7d" class="horizon-btn px-2.5 py-1 rounded-lg text-xs font-bold text-slate-300 hover:text-white transition cursor-pointer">7-Day Forecast</button>
+              </div>
+            </div>
+
+            <!-- Toggleable GIS Overlays Bar -->
+            <div class="flex flex-wrap gap-1.5 mb-3">
+              <button data-gis="hexgrid" onclick="toggleGisLayer('hexgrid')" class="gis-toggle px-2.5 py-1.5 rounded-lg text-xs font-semibold bg-emerald-500/20 text-emerald-300 border border-emerald-500/50 transition cursor-pointer">
+                <i class="fa-solid fa-hexagon-nodes mr-1"></i>500m Hex-Grid
+              </button>
+              <button data-gis="vog" onclick="toggleGisLayer('vog')" class="gis-toggle px-2.5 py-1.5 rounded-lg text-xs font-semibold bg-amber-500/20 text-amber-300 border border-amber-500/50 transition cursor-pointer">
+                <i class="fa-solid fa-smog mr-1"></i>USGS/DOH Vog Cone
+              </button>
+              <button data-gis="weather" onclick="toggleGisLayer('weather')" class="gis-toggle px-2.5 py-1.5 rounded-lg text-xs font-semibold bg-cyan-500/20 text-cyan-300 border border-cyan-500/50 transition cursor-pointer">
+                <i class="fa-solid fa-cloud-showers-heavy mr-1"></i>NWS Radar & Wind
+              </button>
+              <button data-gis="transit" onclick="toggleGisLayer('transit')" class="gis-toggle px-2.5 py-1.5 rounded-lg text-xs font-semibold bg-indigo-500/20 text-indigo-300 border border-indigo-500/50 transition cursor-pointer">
+                <i class="fa-solid fa-bus-simple mr-1"></i>Hele-On GTFS-RT
+              </button>
+              <button data-gis="safety" onclick="toggleGisLayer('safety')" class="gis-toggle px-2.5 py-1.5 rounded-lg text-xs font-semibold bg-rose-500/20 text-rose-300 border border-rose-500/50 transition cursor-pointer">
+                <i class="fa-solid fa-shield-halved mr-1"></i>Safety & Compliance
+              </button>
+            </div>
+
+            <!-- Interactive Hawai'i Island SVG GIS Map -->
+            <div class="relative w-full rounded-xl bg-[#060a12] border border-slate-800 overflow-hidden">
+              <svg id="island-gis-map" viewBox="0 0 860 520" class="w-full h-auto block select-none">
+                <defs>
+                  <pattern id="gisGrid" width="36" height="36" patternUnits="userSpaceOnUse">
+                    <path d="M 36 0 L 0 0 0 36" fill="none" stroke="#162033" stroke-width="0.8" />
+                  </pattern>
+                  <linearGradient id="vogConeGrad" x1="100%" y1="0%" x2="0%" y2="100%">
+                    <stop offset="0%" stop-color="#f59e0b" stop-opacity="0.45" />
+                    <stop offset="55%" stop-color="#d97706" stop-opacity="0.22" />
+                    <stop offset="100%" stop-color="#b45309" stop-opacity="0.02" />
+                  </linearGradient>
+                  <radialGradient id="windwardRainGrad" cx="50%" cy="50%" r="50%">
+                    <stop offset="0%" stop-color="#06b6d4" stop-opacity="0.38" />
+                    <stop offset="70%" stop-color="#0284c7" stop-opacity="0.14" />
+                    <stop offset="100%" stop-color="#0284c7" stop-opacity="0" />
+                  </radialGradient>
+                </defs>
+
+                <!-- Ocean Grid -->
+                <rect width="860" height="520" fill="url(#gisGrid)" />
+                <text x="28" y="34" fill="#38bdf8" opacity="0.4" font-size="11" font-family="JetBrains Mono" font-weight="700" letter-spacing="2">PACIFIC OCEAN // BIG ISLAND GIS COP</text>
+
+                <!-- Hawai'i Island Landmass Polygon (Upolu Pt -> Hilo -> Cape Kumukahi -> Ka Lae -> Kona -> Kohala) -->
+                <path d="M 275 42 
+                         L 335 72 L 425 128 L 535 190 L 635 232 L 732 272 
+                         L 695 318 L 595 362 L 475 422 L 385 486 L 348 475 
+                         L 318 405 L 262 342 L 228 265 L 218 195 L 252 122 Z" 
+                      fill="#111927" stroke="#334155" stroke-width="2.5" stroke-linejoin="round" />
+
+                <!-- Quadrant Divider Lines (Subtle Tactical Crosshairs) -->
+                <line x1="215" y1="235" x2="735" y2="235" stroke="#1e293b" stroke-width="1" stroke-dasharray="4,4" />
+                <line x1="435" y1="45" x2="435" y2="485" stroke="#1e293b" stroke-width="1" stroke-dasharray="4,4" />
+
+                <!-- Quadrant Watermark Labels -->
+                <text x="305" y="105" fill="#64748b" font-size="10" font-family="JetBrains Mono" font-weight="700">NORTH (WAIMEA/KOHALA)</text>
+                <text x="545" y="165" fill="#64748b" font-size="10" font-family="JetBrains Mono" font-weight="700">EAST (HILO/PUNA)</text>
+                <text x="235" y="295" fill="#64748b" font-size="10" font-family="JetBrains Mono" font-weight="700">WEST (KONA)</text>
+                <text x="415" y="445" fill="#64748b" font-size="10" font-family="JetBrains Mono" font-weight="700">SOUTH (VOLCANO/KAʻŪ)</text>
+
+                <!-- Major Highways (Belt Road Hwy 11/19, Saddle Rd Hwy 200, Hwy 130) -->
+                <!-- Hwy 19 Hamakua to Hilo -->
+                <path d="M 335 125 L 430 142 L 535 190 L 615 228" fill="none" stroke="#475569" stroke-width="4" stroke-linecap="round" />
+                <!-- Saddle Rd (Hwy 200) -->
+                <path d="M 335 125 L 445 205 L 615 228" fill="none" stroke="#475569" stroke-width="3.5" stroke-dasharray="5,3" />
+                <!-- Hwy 130 (Kea'au -> Pahoa) -->
+                <path d="M 622 246 L 675 282" fill="none" stroke="#f59e0b" stroke-width="4.5" stroke-linecap="round" />
+                <!-- Hwy 11 (Hilo -> Volcano -> Ka'u -> Kona) -->
+                <path d="M 615 228 L 622 246 L 548 312 L 385 452 L 265 322 L 236 248" fill="none" stroke="#475569" stroke-width="4" stroke-linecap="round" />
+                <!-- Queen Ka'ahumanu Hwy (Kona -> Waikoloa -> Waimea) -->
+                <path d="M 236 248 L 252 175 L 335 125" fill="none" stroke="#475569" stroke-width="4" stroke-linecap="round" />
+
+                <!-- GIS OVERLAY: USGS / DOH VOG DISPERSION CONE (Halema'uma'u SW Trade Drift) -->
+                <g id="gis-layer-vog">
+                  <polygon points="545,312 375,468 275,385" fill="url(#vogConeGrad)" stroke="#f59e0b" stroke-width="1" stroke-dasharray="4,4" />
+                  <circle cx="545" cy="312" r="7" fill="#f59e0b" />
+                  <text x="455" y="365" fill="#fbbf24" font-size="9.5" font-family="JetBrains Mono" font-weight="700" transform="rotate(-34 455 365)">🌋 KĪLAUEA VOG PLUME (SO₂/PM₂.₅)</text>
+                </g>
+
+                <!-- GIS OVERLAY: NWS RADAR & WIND VECTORS -->
+                <g id="gis-layer-weather">
+                  <circle cx="625" cy="235" r="72" fill="url(#windwardRainGrad)" />
+                  <text x="645" y="198" fill="#38bdf8" font-size="9.5" font-family="JetBrains Mono" font-weight="700">🌦️ WINDWARD RAIN CELL</text>
+                  <!-- Tradewind Arrows (ENE -> WSW) -->
+                  <text x="720" y="135" fill="#38bdf8" font-size="11" font-family="JetBrains Mono" opacity="0.8">↙ ENE 16kt</text>
+                  <text x="165" y="145" fill="#38bdf8" font-size="11" font-family="JetBrains Mono" opacity="0.8">↙ ENE 14kt</text>
+                </g>
+
+                <!-- GIS OVERLAY: HELE-ON GTFS-RT TRANSIT CORRIDORS -->
+                <g id="gis-layer-transit">
+                  <path d="M 236 248 L 335 125 L 445 205 L 615 228 L 675 282" fill="none" stroke="#818cf8" stroke-width="2" stroke-dasharray="6,6" />
+                  <circle cx="615" cy="228" r="5" fill="#818cf8" />
+                  <circle cx="236" cy="248" r="5" fill="#818cf8" />
+                  <circle cx="335" cy="125" r="5" fill="#818cf8" />
+                </g>
+
+                <!-- GIS OVERLAY: SAFETY & COMPLIANCE MARKERS (SHACA High-Injury, Dead Zones, Stream Crossings) -->
+                <g id="gis-layer-safety">
+                  <!-- Hwy 130 / Shower Dr SHACA Intersection -->
+                  <g transform="translate(648, 264)">
+                    <circle r="11" fill="#e11d48" fill-opacity="0.3" stroke="#fb7185" stroke-width="1.5" />
+                    <text y="3.5" text-anchor="middle" fill="#fda4af" font-size="10" font-weight="bold">⚠</text>
+                  </g>
+                  <!-- Saddle Rd / Ka'u Cellular Dead Zone -->
+                  <g transform="translate(445, 205)">
+                    <rect x="-12" y="-9" width="24" height="18" rx="4" fill="#334155" stroke="#94a3b8" stroke-width="1" />
+                    <text y="3" text-anchor="middle" fill="#e2e8f0" font-size="8" font-family="JetBrains Mono">NO-CELL</text>
+                  </g>
+                  <!-- Bayfront Flood-Prone Zone -->
+                  <g transform="translate(602, 214)">
+                    <circle r="9" fill="#0284c7" fill-opacity="0.4" stroke="#38bdf8" stroke-width="1.2" />
+                    <text y="3" text-anchor="middle" fill="#bae6fd" font-size="9">🌊</text>
+                  </g>
+                </g>
+
+                <!-- GIS OVERLAY: 500M OPPORTUNITY HEX-GRID CELLS (Rendered by JS) -->
+                <g id="gis-hex-container"></g>
+              </svg>
+
+              <!-- GIS Legend Bar -->
+              <div class="bg-cimop-card/95 border-t border-slate-800 px-3 py-2 flex flex-wrap items-center justify-between gap-2 text-[11px] text-slate-300">
+                <div class="flex flex-wrap items-center gap-3">
+                  <span class="flex items-center gap-1.5"><span class="w-3 h-3 rounded-sm bg-emerald-500"></span> High Yield (Y ≥ 80)</span>
+                  <span class="flex items-center gap-1.5"><span class="w-3 h-3 rounded-sm bg-amber-500"></span> Moderate (55–79)</span>
+                  <span class="flex items-center gap-1.5"><span class="w-3 h-3 rounded-sm bg-rose-500"></span> Guardrail / Zeroed (M_safety=0)</span>
+                  <span class="flex items-center gap-1.5"><span class="w-3 h-3 rounded-sm bg-cyan-500"></span> Sheltered Backup (+0.35)</span>
+                </div>
+                <span class="font-mono text-slate-400">Grid Resolution: 500m H3 Hex</span>
+              </div>
+            </div>
+          </div>
+
+          <!-- SELECTED HEX ZONE TELEMETRY & Y(z,t) INSPECTOR -->
+          <div id="hex-zone-inspector" class="mt-4 rounded-xl bg-cimop-sub border border-slate-800 p-4">
+            <!-- Populated by JS -->
+          </div>
+        </section>
+
+        <!-- LAYER 1: REAL-TIME TELEMETRY & LIVE NLP SOCIAL/INCIDENT STREAM (4 COLS) -->
+        <section class="xl:col-span-4 bg-cimop-card border border-slate-800 rounded-2xl p-4 sm:p-5 flex flex-col justify-between shadow-xl">
+          <div class="space-y-4">
+            <div>
+              <h2 class="text-base sm:text-lg font-bold text-white flex items-center gap-2">
+                <i class="fa-solid fa-satellite-dish text-emerald-400"></i>
+                Real-Time Telemetry & NLP Incident Stream
+              </h2>
+              <p class="text-xs text-slate-400">Authoritative HDOT, GTFS-RT, Port/Airport & Social feeds</p>
+            </div>
+
+            <!-- HDOT Corridor Speeds -->
+            <div class="rounded-xl bg-cimop-sub border border-slate-800 p-3">
+              <div class="text-[11px] font-mono uppercase tracking-wider text-slate-400 font-bold mb-2 flex items-center justify-between">
+                <span><i class="fa-solid fa-gauge-high text-amber-400 mr-1"></i> HDOT Corridor Speeds</span>
+                <span class="text-emerald-400">LIVE</span>
+              </div>
+              <div class="space-y-1.5 text-xs font-mono">
+                <div class="flex justify-between"><span>Hwy 130 (Keaʻau–Pāhoa)</span><span id="spd-130" class="text-amber-400 font-bold">24 mph (Congested)</span></div>
+                <div class="flex justify-between"><span>Hwy 11 (Hilo–Keaʻau)</span><span class="text-emerald-400 font-bold">48 mph (Steady)</span></div>
+                <div class="flex justify-between"><span>Queen Kaʻahumanu (Kona)</span><span class="text-amber-400 font-bold">31 mph (Moderate)</span></div>
+                <div class="flex justify-between"><span>Hwy 19 (Waimea–Hāmākua)</span><span class="text-emerald-400 font-bold">52 mph (Clear)</span></div>
+                <div class="flex justify-between"><span>Hwy 200 (Saddle Rd)</span><span class="text-cyan-400 font-bold">55 mph (Mist @ 6k ft)</span></div>
+              </div>
+            </div>
+
+            <!-- Active Hele-On GTFS-RT Hub Arrivals -->
+            <div class="rounded-xl bg-cimop-sub border border-slate-800 p-3">
+              <div class="text-[11px] font-mono uppercase tracking-wider text-slate-400 font-bold mb-2">
+                <i class="fa-solid fa-bus text-indigo-400 mr-1"></i> Hele-On GTFS-RT Hub Pulse
+              </div>
+              <div class="grid grid-cols-2 gap-2 text-xs">
+                <div class="bg-cimop-card p-2 rounded-lg border border-slate-800">
+                  <div class="font-bold text-white">Moʻoheau Terminal</div>
+                  <div class="text-[11px] text-emerald-400 font-mono">4 Routes • +180 pax/hr</div>
+                </div>
+                <div class="bg-cimop-card p-2 rounded-lg border border-slate-800">
+                  <div class="font-bold text-white">Kona Commons Hub</div>
+                  <div class="text-[11px] text-emerald-400 font-mono">3 Routes • +145 pax/hr</div>
+                </div>
+                <div class="bg-cimop-card p-2 rounded-lg border border-slate-800">
+                  <div class="font-bold text-white">Pāhoa Transit Hub</div>
+                  <div class="text-[11px] text-amber-400 font-mono">2 Routes • +95 pax/hr</div>
+                </div>
+                <div class="bg-cimop-card p-2 rounded-lg border border-slate-800">
+                  <div class="font-bold text-white">Waimea Center</div>
+                  <div class="text-[11px] text-cyan-400 font-mono">2 Routes • +70 pax/hr</div>
+                </div>
+              </div>
+            </div>
+
+            <!-- Live NLP Social & Incident Stream -->
+            <div>
+              <div class="text-[11px] font-mono uppercase tracking-wider text-slate-400 font-bold mb-2">
+                <i class="fa-solid fa-wave-square text-cyan-400 mr-1"></i> Live NLP Social & Civic Feed
+              </div>
+              <div id="nlp-incident-feed" class="space-y-2 max-h-[250px] overflow-y-auto pr-1">
+                <!-- Populated by JS -->
+              </div>
+            </div>
+          </div>
+
+          <!-- Quick Scenario Simulator Trigger Strip -->
+          <div class="mt-4 pt-3 border-t border-slate-800">
+            <div class="text-[11px] font-bold text-slate-300 mb-2">Quick Scenario Stress-Test (Updates All Scores):</div>
+            <div class="grid grid-cols-2 gap-1.5 text-xs">
+              <button onclick="applyQuickPreset('cruise')" class="px-2.5 py-2 rounded-lg bg-cyan-500/15 hover:bg-cyan-500/25 border border-cyan-500/40 text-cyan-300 font-bold transition cursor-pointer">
+                🚢 Cruise Ship Day (+0.40)
+              </button>
+              <button onclick="applyQuickPreset('eruption')" class="px-2.5 py-2 rounded-lg bg-amber-500/15 hover:bg-amber-500/25 border border-amber-500/40 text-amber-300 font-bold transition cursor-pointer">
+                🌋 Kīlauea Glow (+0.60)
+              </button>
+              <button onclick="applyQuickPreset('rainstorm')" class="px-2.5 py-2 rounded-lg bg-indigo-500/15 hover:bg-indigo-500/25 border border-indigo-500/40 text-indigo-300 font-bold transition cursor-pointer">
+                ⛈️ Heavy Rain + Shelter Boost
+              </button>
+              <button onclick="applyQuickPreset('closure')" class="px-2.5 py-2 rounded-lg bg-rose-500/20 hover:bg-rose-500/30 border border-rose-500/50 text-rose-300 font-bold transition cursor-pointer">
+                🚧 Hwy 130 Closure (M=0)
+              </button>
+            </div>
+          </div>
+        </section>
+
+      </div>
+
+      <!-- BOTTOM ROW: LAYER 4 AUTOMATED FIELD DISPATCH CARD (7 COLS) + SMART SIGNAGE & PEER COLLAB (5 COLS) -->
+      <div class="grid grid-cols-1 xl:grid-cols-12 gap-6">
+
+        <!-- LAYER 4: AUTOMATED FIELD DISPATCH CARD (ONE-CLICK DAILY MISSION BRIEF) -->
+        <section class="xl:col-span-7 bg-cimop-card border border-slate-800 rounded-2xl p-4 sm:p-5 shadow-xl flex flex-col justify-between">
+          <div>
+            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 pb-3 border-b border-slate-800">
+              <div>
+                <div class="flex items-center gap-2">
+                  <span class="px-2 py-0.5 rounded bg-emerald-500 text-slate-950 font-mono font-extrabold text-[10px] uppercase">Automated Field Dispatch</span>
+                  <span class="text-xs font-mono text-slate-400">Generated by CIMOP Vertex AI</span>
+                </div>
+                <h2 class="text-base sm:text-lg font-bold text-white mt-1">Daily Mission Brief: Top 3 Primary Sites + Sheltered Pivot</h2>
+              </div>
+              <button onclick="copyDispatchBrief()" class="px-3.5 py-2 rounded-xl bg-cyan-500 hover:bg-cyan-400 text-slate-950 font-extrabold text-xs flex items-center gap-1.5 transition cursor-pointer self-start sm:self-center">
+                <i class="fa-solid fa-clipboard-check"></i> Copy Field Brief
+              </button>
+            </div>
+
+            <!-- Top 3 Ranked Primary Sites + Top 1 Sheltered Backup -->
+            <div id="dispatch-sites-grid" class="grid grid-cols-1 md:grid-cols-2 gap-3 mt-4">
+              <!-- Populated by JS -->
+            </div>
+
+            <!-- Dynamic Packing Checklist (Calibrated to Wind, UV, Vog & Dead Zones) -->
+            <div class="mt-4 rounded-xl bg-cimop-sub border border-slate-800 p-3.5">
+              <div class="flex items-center justify-between mb-2">
+                <span class="text-xs font-bold uppercase tracking-wider text-amber-400">
+                  <i class="fa-solid fa-backpack mr-1"></i> Dynamic Environmental & Safety Packing Checklist
+                </span>
+                <span id="packing-status-tag" class="text-[11px] font-mono text-slate-400">Calibrated to Live Weather/Vog</span>
+              </div>
+              <div id="dynamic-packing-list" class="grid grid-cols-1 sm:grid-cols-2 gap-2 text-xs">
+                <!-- Populated by JS -->
+              </div>
+            </div>
+          </div>
+
+          <!-- Permitting & Compliance Footer Note -->
+          <div class="mt-4 pt-3 border-t border-slate-800 flex flex-wrap items-center justify-between gap-2 text-xs text-slate-400">
+            <span><i class="fa-solid fa-scale-balanced text-cyan-400 mr-1"></i> Compliance Guardrail: Always verify County of Hawaiʻi ROW setbacks (min 10–12 ft) & private property owner consent.</span>
+            <span class="font-mono text-slate-300">EMS Dispatch: 911</span>
+          </div>
+        </section>
+
+        <!-- SMART SIGNAGE ENGINE & PEER-TO-PEER MUTUAL AID (5 COLS) -->
+        <section class="xl:col-span-5 bg-cimop-card border border-slate-800 rounded-2xl p-4 sm:p-5 shadow-xl flex flex-col justify-between space-y-5">
+          
+          <!-- Smart Whiteboard & Sign Phrase Generator -->
+          <div>
+            <div class="flex items-center justify-between gap-2 mb-3">
+              <div>
+                <h3 class="text-base font-bold text-white flex items-center gap-2">
+                  <i class="fa-solid fa-chalkboard-user text-amber-400"></i>
+                  Smart Whiteboard & Sign Engine
+                </h3>
+                <p class="text-xs text-slate-400">Context-aware messaging tuned to quadrant & weather</p>
+              </div>
+              <button onclick="cycleSignPhrase()" class="px-3 py-1.5 rounded-xl bg-amber-500 hover:bg-amber-400 text-slate-950 font-bold text-xs cursor-pointer transition">
+                <i class="fa-solid fa-wand-magic-sparkles mr-1"></i> Remix
+              </button>
+            </div>
+
+            <div class="whiteboard-surface rounded-xl p-4 border-4 border-slate-700 text-center">
+              <div class="text-[9px] font-mono uppercase tracking-widest text-slate-400 font-bold mb-1">24"×36" High-Contrast Board</div>
+              <p id="sign-main-text" class="text-xl sm:text-2xl font-extrabold text-slate-900 leading-tight">
+                "Stay Dry Hilo! Mahalo for the Support ☔"
+              </p>
+              <p id="sign-sub-text" class="text-[11px] font-bold uppercase tracking-wider text-slate-600 mt-1.5">
+                DRIVE ALOHA • SUPPORT LOCAL OHANA
+              </p>
+            </div>
+            <div class="flex justify-between items-center mt-2">
+              <span class="text-[11px] text-slate-400">Auto-adapts to Rain, Vog, Cruise & Market days</span>
+              <button onclick="copySignPhrase()" class="text-xs font-bold text-cyan-400 hover:text-cyan-300 cursor-pointer">
+                <i class="fa-regular fa-copy mr-1"></i> Copy Phrase
+              </button>
+            </div>
+          </div>
+
+          <!-- Peer-to-Peer 60-Min Check-In & Mutual Aid Board -->
+          <div class="pt-4 border-t border-slate-800">
+            <div class="flex items-center justify-between gap-2 mb-2.5">
+              <div>
+                <h3 class="text-sm font-bold text-white flex items-center gap-2">
+                  <i class="fa-solid fa-people-carry-box text-emerald-400"></i>
+                  Peer Safety Check-In & Mutual Aid
+                </h3>
+                <span id="peer-timer-display" class="text-xs font-mono text-emerald-400 font-bold">Next Check-In: 48m 15s</span>
+              </div>
+              <button onclick="triggerSafetyCheckIn()" class="px-3 py-1.5 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-extrabold text-xs cursor-pointer transition">
+                <i class="fa-solid fa-check-double mr-1"></i> Safe Check-In
+              </button>
+            </div>
+
+            <div id="mutual-aid-feed" class="space-y-1.5 text-xs max-h-[135px] overflow-y-auto pr-1">
+              <!-- Populated by JS -->
+            </div>
+          </div>
+
+        </section>
+
+      </div>
+    </div>
+
+    <!-- =================================================================== -->
+    <!-- VIEW 2: AI YIELD ENGINE & MATHEMATICAL SIMULATOR (SECTION 8.2)      -->
+    <!-- =================================================================== -->
+    <div id="view-engine" class="hidden space-y-6">
+      <div class="bg-cimop-card border border-slate-800 rounded-2xl p-5 sm:p-6 shadow-xl">
+        <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-4 pb-5 border-b border-slate-800">
+          <div>
+            <span class="px-2.5 py-0.5 rounded bg-cyan-500/20 text-cyan-300 border border-cyan-500/40 font-mono text-xs font-bold">SECTION 8.2 SPECIFICATION</span>
+            <h2 class="text-xl sm:text-2xl font-extrabold text-white mt-1.5">CIMOP AI Deployment Scoring Function & Live Stress Simulator</h2>
+            <p class="text-xs sm:text-sm text-slate-400 mt-1">Adjust real-time environmental, event, and hard safety guardrail parameters to observe live $Y(z,t)$ recalculation across all Hawaiʻi Island zones.</p>
+          </div>
+          <button onclick="resetSimulator()" class="px-4 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-white font-bold text-xs border border-slate-700 cursor-pointer self-start">
+            <i class="fa-solid fa-rotate-left mr-1"></i> Reset Baseline Parameters
+          </button>
+        </div>
+
+        <!-- Mathematical Formula Display Box -->
+        <div class="my-5 rounded-xl bg-cimop-sub border border-cyan-500/30 p-4 text-center overflow-x-auto">
+          <div class="text-[11px] font-mono uppercase tracking-wider text-cyan-400 font-bold mb-1">Net Deployment Yield Score Equation</div>
+          <div class="font-mono text-sm sm:text-lg md:text-xl font-extrabold text-white whitespace-nowrap">
+            Y(z, t) = [ <span class="text-emerald-400">w₁·D̂_ped(z,t)</span> + <span class="text-cyan-400">w₂·Ê_event(z,t)</span> + <span class="text-indigo-400">w₃·T̂_transit(z,t)</span> ] × <span class="text-amber-400">M_weather(z,t)</span> × <span class="text-rose-400">M_safety(z,t)</span>
+          </div>
+        </div>
+
+        <!-- Interactive Sliders & Hard Guardrail Toggles -->
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+          
+          <!-- Left Controls (6 Cols) -->
+          <div class="lg:col-span-6 space-y-4 bg-cimop-sub border border-slate-800 rounded-xl p-4">
+            <h3 class="text-sm font-bold text-white uppercase tracking-wider border-b border-slate-800 pb-2">
+              1. Demand Multipliers & Environmental Modifiers
+            </h3>
+
+            <!-- Event & Tourism Boosters -->
+            <div class="space-y-2.5 text-xs">
+              <label class="flex items-center justify-between p-2.5 rounded-lg bg-cimop-card border border-slate-800 cursor-pointer">
+                <span><strong>Port of Hilo / Kailua Pier Cruise Ship Day</strong> (+0.40 Ê_event)</span>
+                <input type="checkbox" id="sim-cruise" onchange="runSimulation()" class="w-4 h-4 accent-cyan-500" />
+              </label>
+              <label class="flex items-center justify-between p-2.5 rounded-lg bg-cimop-card border border-slate-800 cursor-pointer">
+                <span><strong>Major Festival (Merrie Monarch / IRONMAN)</strong> (+0.85 Ê_event)</span>
+                <input type="checkbox" id="sim-festival" onchange="runSimulation()" class="w-4 h-4 accent-cyan-500" />
+              </label>
+              <label class="flex items-center justify-between p-2.5 rounded-lg bg-cimop-card border border-slate-800 cursor-pointer">
+                <span><strong>Active Kīlauea Fountaining / Glow Surge</strong> (+0.60 Volcano/Kaʻū)</span>
+                <input type="checkbox" id="sim-kilauea" onchange="runSimulation()" class="w-4 h-4 accent-amber-500" />
+              </label>
+            </div>
+
+            <!-- Weather & Vog Sliders -->
+            <div class="space-y-3 pt-2 text-xs">
+              <div>
+                <div class="flex justify-between font-mono mb-1">
+                  <span>Rainfall Rate (in/hr) — Boosts Sheltered Hubs +0.35</span>
+                  <span id="val-rain" class="text-cyan-400 font-bold">0.12 in/hr</span>
+                </div>
+                <input type="range" id="sim-rain" min="0" max="1.0" step="0.05" value="0.12" oninput="runSimulation()" class="w-full" />
+              </div>
+
+              <div>
+                <div class="flex justify-between font-mono mb-1">
+                  <span>Wind Gusts (mph) — Penalty &gt; 25 mph</span>
+                  <span id="val-wind" class="text-cyan-400 font-bold">16 mph</span>
+                </div>
+                <input type="range" id="sim-wind" min="5" max="45" step="1" value="16" oninput="runSimulation()" class="w-full" />
+              </div>
+
+              <div>
+                <div class="flex justify-between font-mono mb-1">
+                  <span>UV Exposure Index — Shade Penalty ≥ 11</span>
+                  <span id="val-uv" class="text-amber-400 font-bold">UV 9</span>
+                </div>
+                <input type="range" id="sim-uv" min="1" max="13" step="1" value="9" oninput="runSimulation()" class="w-full" />
+              </div>
+
+              <div>
+                <div class="flex justify-between font-mono mb-1">
+                  <span>USGS/DOH Vog AQI (SO₂/PM₂.₅) — Penalty &gt; 100</span>
+                  <span id="val-vog" class="text-amber-400 font-bold">AQI 64</span>
+                </div>
+                <input type="range" id="sim-vog" min="15" max="220" step="5" value="64" oninput="runSimulation()" class="w-full" />
+              </div>
+            </div>
+
+            <!-- Hard Safety Guardrails M_safety in {0, 0.5, 1} -->
+            <div class="pt-3 border-t border-slate-800 space-y-2 text-xs">
+              <div class="font-bold text-rose-400 uppercase tracking-wider">2. Hard Safety Guardrails (M_safety = 0 Override)</div>
+              <label class="flex items-center justify-between p-2.5 rounded-lg bg-rose-950/30 border border-rose-500/40 cursor-pointer">
+                <span><strong>Single-Corridor Closure: Hwy 130 (Keaʻau–Pāhoa)</strong></span>
+                <input type="checkbox" id="sim-hwy130-close" onchange="runSimulation()" class="w-4 h-4 accent-rose-500" />
+              </label>
+              <label class="flex items-center justify-between p-2.5 rounded-lg bg-rose-950/30 border border-rose-500/40 cursor-pointer">
+                <span><strong>NWS Flash Flood Warning (East Hawaiʻi / Bayfront)</strong></span>
+                <input type="checkbox" id="sim-flood" onchange="runSimulation()" class="w-4 h-4 accent-rose-500" />
+              </label>
+              <label class="flex items-center justify-between p-2.5 rounded-lg bg-rose-950/30 border border-rose-500/40 cursor-pointer">
+                <span><strong>Active Brush/Wildfire Evacuation (West/North Kohala)</strong></span>
+                <input type="checkbox" id="sim-wildfire" onchange="runSimulation()" class="w-4 h-4 accent-rose-500" />
+              </label>
+            </div>
+          </div>
+
+          <!-- Right Live Ranked Table (6 Cols) -->
+          <div class="lg:col-span-6 bg-cimop-sub border border-slate-800 rounded-xl p-4 flex flex-col justify-between">
+            <div>
+              <h3 class="text-sm font-bold text-white uppercase tracking-wider border-b border-slate-800 pb-2 mb-3">
+                Live Recalculated Zone Rankings — Net Yield Y(z,t)
+              </h3>
+              <div id="simulator-rankings-list" class="space-y-2.5">
+                <!-- Populated dynamically by JS -->
+              </div>
+            </div>
+          </div>
+
+        </div>
+      </div>
+    </div>
+
+    <!-- =================================================================== -->
+    <!-- VIEW 3: 3-PHASE INTEGRATION ROADMAP (SECTION 8.1)                   -->
+    <!-- =================================================================== -->
+    <div id="view-roadmap" class="hidden space-y-6">
+      <div class="bg-cimop-card border border-slate-800 rounded-2xl p-5 sm:p-6 shadow-xl">
+        <div class="pb-5 border-b border-slate-800">
+          <span class="px-2.5 py-0.5 rounded bg-emerald-500/20 text-emerald-300 border border-emerald-500/40 font-mono text-xs font-bold">SECTION 8.1 UNIFIED ARCHITECTURE</span>
+          <h2 class="text-xl sm:text-2xl font-extrabold text-white mt-1.5">CIMOP Cloud-Native Spatial Pipeline & 12-Month Rollout</h2>
+          <p class="text-xs sm:text-sm text-slate-400 mt-1">
+            Architecture Stack: <strong class="text-cyan-400">PostGIS</strong> + <strong class="text-cyan-400">Google Cloud BigQuery GIS</strong> + <strong class="text-cyan-400">Vertex AI (Spatio-Temporal GNN + Gradient Boosted Trees)</strong>
+          </p>
+        </div>
+
+        <!-- 3-Phase Interactive Architecture Cards -->
+        <div class="grid grid-cols-1 lg:grid-cols-3 gap-5 mt-6">
+          
+          <!-- Phase 1 -->
+          <div class="rounded-2xl bg-cimop-sub border border-cyan-500/40 p-5 flex flex-col justify-between">
+            <div>
+              <div class="flex items-center justify-between mb-3">
+                <span class="px-2.5 py-1 rounded-lg bg-cyan-500 text-slate-950 font-mono font-extrabold text-xs">PHASE 1 • MONTHS 1–3</span>
+                <span class="text-xs font-mono text-emerald-400 font-bold"><i class="fa-solid fa-circle-check mr-1"></i>ACTIVE SPINE</span>
+              </div>
+              <h3 class="text-lg font-bold text-white mb-2">Core Geospatial & Safety Spine</h3>
+              <ul class="space-y-2 text-xs text-slate-300 mb-4">
+                <li class="flex items-start gap-2"><i class="fa-solid fa-check text-cyan-400 mt-0.5"></i><span><strong>Google Maps Platform:</strong> Places API, Traffic/Routes API, Popular Times mobility baselines.</span></li>
+                <li class="flex items-start gap-2"><i class="fa-solid fa-check text-cyan-400 mt-0.5"></i><span><strong>HDOT Telemetry:</strong> Live traffic cameras, GoAkamai road closures, SHACA high-injury crash layers.</span></li>
+                <li class="flex items-start gap-2"><i class="fa-solid fa-check text-cyan-400 mt-0.5"></i><span><strong>NWS Honolulu API:</strong> NEXRAD radar, wind vectors, UV index & Flash Flood polygons.</span></li>
+                <li class="flex items-start gap-2"><i class="fa-solid fa-check text-cyan-400 mt-0.5"></i><span><strong>USGS HVO & Hawaiʻi DOH:</strong> Kīlauea Volcano alerts, SO₂ & PM₂.₅ AQI vog plume feeds.</span></li>
+              </ul>
+            </div>
+            <div class="rounded-xl bg-cyan-950/40 border border-cyan-500/30 p-3 text-xs">
+              <div class="font-bold text-cyan-300">Delivered Capability:</div>
+              <p class="text-slate-300 mt-0.5">Live GIS Common Operating Picture (COP) showing bottlenecks, hazard polygons, vog cones & safe staging zones.</p>
+            </div>
+          </div>
+
+          <!-- Phase 2 -->
+          <div class="rounded-2xl bg-cimop-sub border border-emerald-500/40 p-5 flex flex-col justify-between">
+            <div>
+              <div class="flex items-center justify-between mb-3">
+                <span class="px-2.5 py-1 rounded-lg bg-emerald-500 text-slate-950 font-mono font-extrabold text-xs">PHASE 2 • MONTHS 4–6</span>
+                <span class="text-xs font-mono text-cyan-400 font-bold"><i class="fa-solid fa-bolt mr-1"></i>INGESTION LAYER</span>
+              </div>
+              <h3 class="text-lg font-bold text-white mb-2">Transit, Tourism & Event Ingestion</h3>
+              <ul class="space-y-2 text-xs text-slate-300 mb-4">
+                <li class="flex items-start gap-2"><i class="fa-solid fa-check text-emerald-400 mt-0.5"></i><span><strong>Hele-On Bus GTFS / GTFS-RT:</strong> Real-time bus telemetry & hub arrival passenger surges.</span></li>
+                <li class="flex items-start gap-2"><i class="fa-solid fa-check text-emerald-400 mt-0.5"></i><span><strong>Port & Aviation Feeds:</strong> Port of Hilo & Kailua Pier cruise schedules + FAA/HDOT ITO/KOA flight arrivals.</span></li>
+                <li class="flex items-start gap-2"><i class="fa-solid fa-check text-emerald-400 mt-0.5"></i><span><strong>DBEDT / HTA Analytics:</strong> Monthly visitor census & quadrant occupancy curves.</span></li>
+                <li class="flex items-start gap-2"><i class="fa-solid fa-check text-emerald-400 mt-0.5"></i><span><strong>Civic Event Scrapers:</strong> Farmers markets, Merrie Monarch, IRONMAN & County school calendars.</span></li>
+              </ul>
+            </div>
+            <div class="rounded-xl bg-emerald-950/40 border border-emerald-500/30 p-3 text-xs">
+              <div class="font-bold text-emerald-300">Delivered Capability:</div>
+              <p class="text-slate-300 mt-0.5">Automated 7-Day Opportunity Calendar forecasting cruise bursts, market density & transit surges across all 4 quadrants.</p>
+            </div>
+          </div>
+
+          <!-- Phase 3 -->
+          <div class="rounded-2xl bg-cimop-sub border border-amber-500/40 p-5 flex flex-col justify-between">
+            <div>
+              <div class="flex items-center justify-between mb-3">
+                <span class="px-2.5 py-1 rounded-lg bg-amber-500 text-slate-950 font-mono font-extrabold text-xs">PHASE 3 • MONTHS 7–12</span>
+                <span class="text-xs font-mono text-amber-400 font-bold"><i class="fa-solid fa-brain mr-1"></i>VERTEX AI ML</span>
+              </div>
+              <h3 class="text-lg font-bold text-white mb-2">Predictive AI & Recommendation Engine</h3>
+              <ul class="space-y-2 text-xs text-slate-300 mb-4">
+                <li class="flex items-start gap-2"><i class="fa-solid fa-check text-amber-400 mt-0.5"></i><span><strong>Historical Yield Logs:</strong> Privacy-preserving operator foot-traffic & conversion telemetry.</span></li>
+                <li class="flex items-start gap-2"><i class="fa-solid fa-check text-amber-400 mt-0.5"></i><span><strong>Social/Digital NLP Layer:</strong> Real-time local traffic chatter, lava glow reports & community bulletins.</span></li>
+                <li class="flex items-start gap-2"><i class="fa-solid fa-check text-amber-400 mt-0.5"></i><span><strong>Ensemble ML Pipeline:</strong> Spatio-Temporal Graph Neural Networks (GNN) + Gradient Boosted Trees.</span></li>
+                <li class="flex items-start gap-2"><i class="fa-solid fa-check text-amber-400 mt-0.5"></i><span><strong>Hard Safety Guardrails:</strong> Automated M_safety=0 zeroing & sheltered hub rerouting.</span></li>
+              </ul>
+            </div>
+            <div class="rounded-xl bg-amber-950/40 border border-amber-500/30 p-3 text-xs">
+              <div class="font-bold text-amber-300">Delivered Capability:</div>
+              <p class="text-slate-300 mt-0.5">Autonomous Weather-Adjusted Recommendation Engine issuing real-time deployment shifts & automated field dispatch cards.</p>
+            </div>
+          </div>
+
+        </div>
+      </div>
+    </div>
+
+  </main>
+
+  <!-- ===================================================================== -->
+  <!-- CIMOP AI ENGINE & GIS JAVASCRIPT IMPLEMENTATION                       -->
+  <!-- ===================================================================== -->
+  <script>
+    // =========================================================================
+    // 1. ALL 4 QUADRANTS OF HAWAI'I ISLAND — 500M HEX ZONES DATASET
+    // =========================================================================
+    const HEX_ZONES = [
+      {
+        id: 'east-hilo-downtown',
+        quadrant: 'east',
+        quadLabel: 'East Hawaiʻi (Hilo)',
+        name: 'Downtown Hilo / Kamehameha & Mamo',
+        short: 'HILO MKT',
+        x: 615, y: 222,
+        sheltered: false,
+        basePed: 86,
+        baseEvent: 72,
+        baseTransit: 88,
+        audienceMix: '58% Local / 42% Visitor',
+        dwellTime: '28 mins avg',
+        emsTime: '4 min (HFD Central)',
+        parking: 'Moʻoheau / Bayfront Municipal Lot',
+        permitStatus: 'County ROW / Market Permit',
+        permitType: 'emerald',
+        roleGuidance: {
+          vendor: 'High foot-traffic turnover near Farmers Market & Bayfront shops. Focus on local snacks, leis & island crafts.',
+          signholder: 'Position at Kamehameha & Waianuenue crosswalk apron; high driver dwell at signal.',
+          performer: 'Top acoustic spot near Kalākaua Park & market edge; peak tips 09:00–13:00.',
+          outreach: 'Moʻoheau Bus Terminal 150m away—prime hub for rider outreach & resource cards.',
+          mutualaid: 'Strong community solidarity & covered awnings along Kamehameha storefronts.'
+        }
+      },
+      {
+        id: 'east-pkp-shelter',
+        quadrant: 'east',
+        quadLabel: 'East Hawaiʻi (Hilo)',
+        name: 'Prince Kūhiō Plaza / Puainako Transit Hub',
+        short: 'PKP HUB',
+        x: 604, y: 245,
+        sheltered: true,
+        basePed: 80,
+        baseEvent: 55,
+        baseTransit: 92,
+        audienceMix: '82% Local / 18% Visitor',
+        dwellTime: '22 mins avg',
+        emsTime: '5 min (HFD Waiākea)',
+        parking: 'Verified Safe Commercial Perimeter Lot',
+        permitStatus: 'Private Commercial Permission',
+        permitType: 'cyan',
+        roleGuidance: {
+          vendor: 'Primary rain-pivot indoor/covered alternative (+0.35 boost during windward squalls).',
+          signholder: 'Puainako & Hwy 11 signal delivers 2,680 veh/hr with 45s red-light read time.',
+          performer: 'Coordinate with plaza management for covered walkway acoustic sets.',
+          outreach: 'Major Hele-On transfer node connecting Puna, Kaʻū, and Hāmākua riders.',
+          mutualaid: 'Sheltered bus pavilion & high local commuter generosity.'
+        }
+      },
+      {
+        id: 'east-keaau-pahoa',
+        quadrant: 'east',
+        quadLabel: 'East Hawaiʻi (Puna)',
+        name: 'Keaʻau – Hwy 130 / Pāhoa Village Corridor',
+        short: 'KEAʻAU/130',
+        x: 655, y: 270,
+        sheltered: false,
+        basePed: 74,
+        baseEvent: 60,
+        baseTransit: 84,
+        audienceMix: '88% Local / 12% Visitor',
+        dwellTime: '18 mins avg',
+        emsTime: '6 min (HFD Keaʻau / Pāhoa)',
+        parking: 'Keaʻau Shopping Center / Puna Kai Lot',
+        permitStatus: 'County ROW (12ft Setback Req)',
+        permitType: 'amber',
+        roleGuidance: {
+          vendor: 'Commuter coffee/bentō hotspot at Keaʻau Jct & artisan market flow at Pāhoa Village Rd.',
+          signholder: '100% of Puna commuter traffic funnels through Hwy 130. Keep 12ft setback near Shower Dr.',
+          performer: 'Pāhoa Village boardwalk & Puna Kai plaza welcome acoustic performers.',
+          outreach: 'High impact for Puna disaster preparedness, food pantry & health navigation.',
+          mutualaid: 'Operate from Pāhoa Village sidewalks or Keaʻau plaza rather than narrow Hwy 130 shoulders.'
+        }
+      },
+      {
+        id: 'west-kona-pier',
+        quadrant: 'west',
+        quadLabel: 'West Hawaiʻi (Kona)',
+        name: 'Aliʻi Drive / Kailua Pier & Palani Rd',
+        short: 'KONA PIER',
+        x: 236, y: 248,
+        sheltered: false,
+        basePed: 91,
+        baseEvent: 78,
+        baseTransit: 76,
+        audienceMix: '34% Local / 66% Visitor',
+        dwellTime: '35 mins avg',
+        emsTime: '4 min (HFD Kailua)',
+        parking: 'Hale Hālāwai / County Beach Lot',
+        permitStatus: 'County Special District / Park Permit',
+        permitType: 'emerald',
+        roleGuidance: {
+          vendor: 'Premier visitor foot traffic, especially on Kailua Pier cruise tender days (+0.40 boost).',
+          signholder: 'Palani Rd & Queen Kaʻahumanu intersection captures resort & airport corridor traffic.',
+          performer: 'Sunset busking & island music along Aliʻi Drive seawall draws large visitor crowds.',
+          outreach: 'Engage hospitality workers & transit riders along Palani Rd corridor.',
+          mutualaid: 'High visitor foot traffic & shaded banyan trees near Kailua Bay.'
+        }
+      },
+      {
+        id: 'west-kona-commons',
+        quadrant: 'west',
+        quadLabel: 'West Hawaiʻi (Kona)',
+        name: 'Kona Commons / Makala Blvd Sheltered Hub',
+        short: 'KONA CMNS',
+        x: 246, y: 222,
+        sheltered: true,
+        basePed: 79,
+        baseEvent: 58,
+        baseTransit: 86,
+        audienceMix: '74% Local / 26% Visitor',
+        dwellTime: '26 mins avg',
+        emsTime: '6 min (HFD Kailua)',
+        parking: 'Verified Safe Retail Center Lot',
+        permitStatus: 'Private Commercial Permission',
+        permitType: 'cyan',
+        roleGuidance: {
+          vendor: 'Top West Hawaiʻi sheltered backup (+0.35 boost) during Kona afternoon showers or high vog.',
+          signholder: 'Makala Blvd & Queen Kaʻahumanu Hwy delivers steady shopper & commuter visibility.',
+          performer: 'Covered retail promenades offer shade during UV ≥ 11 peak hours.',
+          outreach: 'Central Hele-On hub for West Hawaiʻi residents.',
+          mutualaid: 'Accessible hydration, shade & strong community support.'
+        }
+      },
+      {
+        id: 'north-waimea-center',
+        quadrant: 'north',
+        quadLabel: 'North Hawaiʻi (Waimea)',
+        name: 'Waimea Town Center / Lindsey Rd & Hwy 19',
+        short: 'WAIMEA',
+        x: 335, y: 125,
+        sheltered: true,
+        basePed: 76,
+        baseEvent: 68,
+        baseTransit: 72,
+        audienceMix: '79% Local / 21% Visitor',
+        dwellTime: '24 mins avg',
+        emsTime: '5 min (HFD Waimea)',
+        parking: 'Parker Ranch Center / Waimea Park Lot',
+        permitStatus: 'Private / Saturday Market Permit',
+        permitType: 'emerald',
+        roleGuidance: {
+          vendor: 'Strong Saturday farmers market ecosystem & cool upland climate.',
+          signholder: 'Hwy 19 & Lindsey Rd 4-way intersection captures Kohala resort & Hāmākua commuters.',
+          performer: 'Welcoming weekend market crowds near Parker Ranch Center.',
+          outreach: 'Key crossroads connecting North Kohala, Waimea, and Hāmākua families.',
+          mutualaid: 'Pack warm layers for cool misty tradewinds; high community generosity.'
+        }
+      },
+      {
+        id: 'south-volcano-kau',
+        quadrant: 'south',
+        quadLabel: 'South Hawaiʻi (Volcano/Kaʻū)',
+        name: 'Volcano Village / HVNP Hwy 11 Corridor',
+        short: 'VOLCANO',
+        x: 545, y: 312,
+        sheltered: false,
+        basePed: 68,
+        baseEvent: 65,
+        baseTransit: 60,
+        audienceMix: '41% Local / 59% Visitor',
+        dwellTime: '30 mins avg',
+        emsTime: '8 min (HFD Volcano)',
+        parking: 'Cooper Center / Village Commercial Lot',
+        permitStatus: 'Private Commercial / Sunday Market',
+        permitType: 'amber',
+        roleGuidance: {
+          vendor: 'Surges +0.60 during active Kīlauea fountaining/glow events! Monitor DOH SO₂ AQI closely.',
+          signholder: 'Old Volcano Rd & Hwy 11 captures park visitors heading to/from HVNP.',
+          performer: 'Sunday Cooper Center market & village cafes welcome acoustic sets.',
+          outreach: 'Critical hub for N95/vog mask distribution & rural Kaʻū resource coordination.',
+          mutualaid: 'Keep N95/P100 masks ready when winds shift SO₂ plume over village.'
+        }
+      }
+    ];
+
+    const NLP_INCIDENTS = [
+      { tag: 'HDOT TRAFFIC', color: 'amber', time: '4m ago', text: 'Hwy 130 northbound slow crawl from Ainaloa Blvd to Keaʻau Jct (24 mph). Safe shoulder setback advised.' },
+      { tag: 'USGS HVO', color: 'amber', time: '11m ago', text: 'Kīlauea summit at WATCH/ORANGE. Light SO₂/PM₂.₅ vog drifting SW toward Pāhala & Ocean View (AQI 64).' },
+      { tag: 'CIVIC / MARKET', color: 'emerald', time: '19m ago', text: 'High vendor setup activity reported along Kamehameha Ave & Mamo St ahead of Hilo Farmers Market.' },
+      { tag: 'HELE-ON GTFS', color: 'cyan', time: '26m ago', text: 'Route 1 & Route 40 buses arriving at Moʻoheau Terminal on schedule (+180 rider transfer wave).' }
+    ];
+
+    const MUTUAL_AID_DATA = [
+      { badge: 'GEAR SHARE', color: 'emerald', text: '40lb canopy sandbags (x4) & spare rain ponchos available at Keaʻau Plaza bench — Leilani K.' },
+      { badge: 'SHIFT HANDOFF', color: 'cyan', text: 'Prime shaded corner at Kona Commons Makala Blvd opening at 13:30 — Kaleo P.' },
+      { badge: 'VOG / SAFETY', color: 'amber', text: 'N95 vog kits & bottled water stocked at Volcano Cooper Center outreach table.' }
+    ];
+
+    // =========================================================================
+    // 2. APPLICATION STATE & WEIGHTS (SECTION 8.2)
+    // =========================================================================
+    const WEIGHTS = { w1: 0.45, w2: 0.30, w3: 0.25 };
+
+    let state = {
+      view: 'cop',
+      quadrant: 'all',
+      role: 'vendor',
+      horizon: '4h',
+      selectedHexId: 'east-hilo-downtown',
+      gisLayers: { hexgrid: true, vog: true, weather: true, transit: true, safety: true },
+      sim: {
+        cruise: false,
+        festival: false,
+        kilauea: false,
+        rain: 0.12,
+        wind: 16,
+        uv: 9,
+        vog: 64,
+        hwy130Close: false,
+        floodWarning: false,
+        wildfireEvac: false
+      },
+      signIdx: 0,
+      countdownSec: 2895
+    };
+
+    // =========================================================================
+    // 3. Y(z,t) MATHEMATICAL SCORING ENGINE (SECTION 8.2)
+    // =========================================================================
+    function computeZoneYield(zone) {
+      // Horizon modifiers
+      const horizonBoost = state.horizon === 'tomorrow' ? 1.06 : (state.horizon === '7d' ? 1.10 : 1.0);
+
+      // Demand Predictors
+      const D_ped = Math.min(100, zone.basePed * horizonBoost);
+      let E_event = zone.baseEvent;
+
+      if (state.sim.cruise && (zone.id === 'east-hilo-downtown' || zone.id === 'west-kona-pier')) {
+        E_event = Math.min(100, E_event * 1.40);
+      }
+      if (state.sim.festival) {
+        E_event = Math.min(100, E_event * 1.85);
+      }
+      if (state.sim.kilauea && (zone.quadrant === 'south' || zone.id === 'east-keaau-pahoa')) {
+        E_event = Math.min(100, E_event * 1.60);
+      }
+
+      const T_transit = zone.baseTransit;
+
+      // Base Weighted Demand Score
+      const rawDemand = (WEIGHTS.w1 * D_ped) + (WEIGHTS.w2 * E_event) + (WEIGHTS.w3 * T_transit);
+
+      // Weather Modifier M_weather in [0, 1] + Sheltered Hub +0.35 Boost
+      let M_weather = 1.0;
+      const isRainy = state.sim.rain >= 0.35;
+      const isHighWind = state.sim.wind > 25;
+      const isExtremeUV = state.sim.uv >= 11;
+      const isHighVog = state.sim.vog > 100;
+
+      if (zone.sheltered) {
+        // Sheltered indoor/covered alternatives get +0.35 resilience boost during windward rain/UV
+        if (isRainy || isExtremeUV) {
+          M_weather = Math.min(1.25, 1.0 + 0.35);
+        }
+      } else {
+        if (isRainy) M_weather -= Math.min(0.45, state.sim.rain * 0.55);
+        if (isHighWind) M_weather -= 0.25;
+        if (isExtremeUV) M_weather -= 0.15;
+      }
+
+      if (isHighVog && (zone.quadrant === 'south' || zone.quadrant === 'west')) {
+        M_weather -= 0.25;
+      }
+      M_weather = Math.max(0.15, Number(M_weather.toFixed(2)));
+
+      // Hard Safety Guardrails M_safety in {0, 0.5, 1}
+      let M_safety = 1.0;
+      let guardrailReason = null;
+
+      if (state.sim.hwy130Close && zone.id === 'east-keaau-pahoa') {
+        M_safety = 0;
+        guardrailReason = 'Hwy 130 Single-Corridor Closure Active';
+      }
+      if (state.sim.floodWarning && (zone.id === 'east-hilo-downtown' || zone.id === 'east-keaau-pahoa')) {
+        M_safety = 0;
+        guardrailReason = 'NWS Flash Flood Warning (East Hawaiʻi)';
+      }
+      if (state.sim.wildfireEvac && (zone.quadrant === 'west' || zone.quadrant === 'north')) {
+        M_safety = 0;
+        guardrailReason = 'Active Wildfire Evacuation Zone';
+      }
+
+      const netYield = Math.min(100, Math.round(rawDemand * M_weather * M_safety));
+
+      return {
+        D_ped: Math.round(D_ped),
+        E_event: Math.round(E_event),
+        T_transit: Math.round(T_transit),
+        M_weather,
+        M_safety,
+        netYield,
+        guardrailReason
+      };
+    }
+
+    // =========================================================================
+    // 4. INITIALIZATION & VIEW SWITCHING
+    // =========================================================================
+    window.addEventListener('DOMContentLoaded', () => {
+      renderAll();
+      startPeerCountdown();
+    });
+
+    function renderAll() {
+      renderGisHexGrid();
+      renderHexInspector();
+      renderNlpFeed();
+      renderFieldDispatchCard();
+      renderSimulatorRankings();
+      renderMutualAid();
+      updateGuardrailBanner();
+      updateTopTelemetryBar();
+    }
+
+    function switchMainView(viewKey) {
+      state.view = viewKey;
+      ['cop', 'engine', 'roadmap'].forEach(v => {
+        document.getElementById(`view-${v}`).classList.toggle('hidden', v !== viewKey);
+        const btn = document.getElementById(`tab-${v}`);
+        if (v === viewKey) {
+          btn.className = 'view-tab flex-1 sm:flex-initial px-3 py-1.5 rounded-lg text-xs font-bold bg-cyan-500 text-slate-950 transition cursor-pointer';
+        } else {
+          btn.className = 'view-tab flex-1 sm:flex-initial px-3 py-1.5 rounded-lg text-xs font-bold text-slate-300 hover:text-white transition cursor-pointer';
+        }
+      });
+    }
+
+    function handleQuadrantChange(quad) {
+      state.quadrant = quad;
+      const matching = HEX_ZONES.filter(z => quad === 'all' || z.quadrant === quad);
+      if (matching.length > 0 && !matching.some(z => z.id === state.selectedHexId)) {
+        state.selectedHexId = matching[0].id;
+      }
+      renderAll();
+    }
+
+    function handleRoleChange(role) {
+      state.role = role;
+      renderHexInspector();
+      renderFieldDispatchCard();
+      showToast('Operator Role Updated', 'AI field guidance & dispatch priorities recalibrated.', 'info');
+    }
+
+    function setForecastHorizon(hor) {
+      state.horizon = hor;
+      ['4h', 'tomorrow', '7d'].forEach(h => {
+        const btn = document.getElementById(`hor-${h}`);
+        btn.className = h === hor
+          ? 'horizon-btn px-2.5 py-1 rounded-lg text-xs font-bold bg-emerald-500 text-slate-950 transition cursor-pointer'
+          : 'horizon-btn px-2.5 py-1 rounded-lg text-xs font-bold text-slate-300 hover:text-white transition cursor-pointer';
+      });
+      renderAll();
+    }
+
+    // =========================================================================
+    // 5. GIS HEX-GRID RENDERER & OVERLAY CONTROLS
+    // =========================================================================
+    function toggleGisLayer(layerKey) {
+      state.gisLayers[layerKey] = !state.gisLayers[layerKey];
+      const mapEl = document.getElementById(layerKey === 'hexgrid' ? 'gis-hex-container' : `gis-layer-${layerKey}`);
+      if (mapEl) mapEl.style.display = state.gisLayers[layerKey] ? 'inline' : 'none';
+
+      const btn = document.querySelector(`.gis-toggle[data-gis="${layerKey}"]`);
+      if (btn) btn.classList.toggle('opacity-40', !state.gisLayers[layerKey]);
+    }
+
+    function hexPoints(cx, cy, r) {
+      const pts = [];
+      for (let i = 0; i < 6; i++) {
+        const angle = (Math.PI / 180) * (60 * i - 30);
+        pts.push(`${(cx + r * Math.cos(angle)).toFixed(1)},${(cy + r * Math.sin(angle)).toFixed(1)}`);
+      }
+      return pts.join(' ');
+    }
+
+    function renderGisHexGrid() {
+      const container = document.getElementById('gis-hex-container');
+      container.innerHTML = '';
+
+      const visibleZones = HEX_ZONES.filter(z => state.quadrant === 'all' || z.quadrant === state.quadrant);
+
+      visibleZones.forEach(zone => {
+        const metrics = computeZoneYield(zone);
+        const isSelected = zone.id === state.selectedHexId;
+
+        let fill = '#10b981'; // Emerald high yield
+        if (metrics.M_safety === 0) fill = '#ef4444'; // Rose zeroed
+        else if (zone.sheltered && state.sim.rain >= 0.35) fill = '#06b6d4'; // Cyan sheltered boost
+        else if (metrics.netYield < 80) fill = '#f59e0b'; // Amber moderate
+
+        const g = document.createElementNS('http://www.w3.org/2000/svg', 'g');
+        g.setAttribute('class', 'cursor-pointer');
+        g.onclick = () => {
+          state.selectedHexId = zone.id;
+          renderGisHexGrid();
+          renderHexInspector();
+        };
+
+        // Ping ring if selected
+        if (isSelected) {
+          const ping = document.createElementNS('http://www.w3.org/2000/svg', 'circle');
+          ping.setAttribute('cx', zone.x);
+          ping.setAttribute('cy', zone.y);
+          ping.setAttribute('r', '26');
+          ping.setAttribute('fill', 'none');
+          ping.setAttribute('stroke', '#ffffff');
+          ping.setAttribute('stroke-width', '2');
+          ping.setAttribute('class', 'radar-ping');
+          g.appendChild(ping);
+        }
+
+        // 500m Hex Polygon
+        const hex = document.createElementNS('http://www.w3.org/2000/svg', 'polygon');
+        hex.setAttribute('points', hexPoints(zone.x, zone.y, isSelected ? 24 : 21));
+        hex.setAttribute('fill', fill);
+        hex.setAttribute('fill-opacity', '0.88');
+        hex.setAttribute('stroke', isSelected ? '#ffffff' : '#090d16');
+        hex.setAttribute('stroke-width', isSelected ? '3' : '2');
+        g.appendChild(hex);
+
+        // Score Value
+        const scoreTxt = document.createElementNS('http://www.w3.org/2000/svg', 'text');
+        scoreTxt.setAttribute('x', zone.x);
+        scoreTxt.setAttribute('y', zone.y + 4);
+        scoreTxt.setAttribute('text-anchor', 'middle');
+        scoreTxt.setAttribute('fill', '#090d16');
+        scoreTxt.setAttribute('font-size', '11');
+        scoreTxt.setAttribute('font-family', 'JetBrains Mono');
+        scoreTxt.setAttribute('font-weight', '800');
+        scoreTxt.textContent = metrics.M_safety === 0 ? '0!' : metrics.netYield;
+        g.appendChild(scoreTxt);
+
+        // Zone Label Pill Below Hex
+        const lbl = document.createElementNS('http://www.w3.org/2000/svg', 'text');
+        lbl.setAttribute('x', zone.x);
+        lbl.setAttribute('y', zone.y + 34);
+        lbl.setAttribute('text-anchor', 'middle');
+        lbl.setAttribute('fill', '#f8fafc');
+        lbl.setAttribute('font-size', '9');
+        lbl.setAttribute('font-family', 'JetBrains Mono');
+        lbl.setAttribute('font-weight', '700');
+        lbl.textContent = zone.short;
+        g.appendChild(lbl);
+
+        container.appendChild(g);
+      });
+    }
+
+    function renderHexInspector() {
+      const zone = HEX_ZONES.find(z => z.id === state.selectedHexId) || HEX_ZONES[0];
+      const m = computeZoneYield(zone);
+
+      const permitBadgeColors = {
+        emerald: 'bg-emerald-500/20 text-emerald-300 border-emerald-500/40',
+        cyan: 'bg-cyan-500/20 text-cyan-300 border-cyan-500/40',
+        amber: 'bg-amber-500/20 text-amber-300 border-amber-500/40'
+      };
+
+      const scoreBadge = m.M_safety === 0
+        ? `<span class="px-3 py-1 rounded-lg bg-rose-500 text-slate-950 font-mono font-extrabold text-xs">Y(z,t) = 0 (HARD GUARDRAIL)</span>`
+        : `<span class="px-3 py-1 rounded-lg bg-emerald-500/20 text-emerald-300 border border-emerald-500/40 font-mono font-extrabold text-xs">Net Yield Y(z,t): ${m.netYield}/100</span>`;
+
+      document.getElementById('hex-zone-inspector').innerHTML = `
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 pb-3 border-b border-slate-800">
+          <div>
+            <div class="flex items-center gap-2">
+              <span class="text-[10px] font-mono uppercase tracking-wider text-cyan-400 font-bold">${zone.quadLabel} • 500m Hex Cell</span>
+              ${zone.sheltered ? '<span class="text-[10px] font-mono px-1.5 py-0.5 rounded bg-cyan-500/20 text-cyan-300">SHELTERED HUB</span>' : ''}
+            </div>
+            <h3 class="text-base font-bold text-white mt-0.5">${zone.name}</h3>
+          </div>
+          <div class="flex flex-wrap items-center gap-2">
+            ${scoreBadge}
+            <span class="px-2.5 py-1 rounded-lg border ${permitBadgeColors[zone.permitType]} font-mono text-[11px] font-bold">
+              <i class="fa-solid fa-file-shield mr-1"></i>${zone.permitStatus}
+            </span>
+          </div>
+        </div>
+
+        <!-- Equation Factor Breakdown -->
+        <div class="grid grid-cols-2 sm:grid-cols-5 gap-2 my-3 text-center font-mono text-xs">
+          <div class="bg-cimop-card border border-slate-800 rounded-lg p-2">
+            <div class="text-[10px] text-slate-400">D̂_ped (0.45)</div>
+            <div class="font-bold text-emerald-400 text-sm">${m.D_ped}</div>
+          </div>
+          <div class="bg-cimop-card border border-slate-800 rounded-lg p-2">
+            <div class="text-[10px] text-slate-400">Ê_event (0.30)</div>
+            <div class="font-bold text-cyan-400 text-sm">${m.E_event}</div>
+          </div>
+          <div class="bg-cimop-card border border-slate-800 rounded-lg p-2">
+            <div class="text-[10px] text-slate-400">T̂_transit (0.25)</div>
+            <div class="font-bold text-indigo-400 text-sm">${m.T_transit}</div>
+          </div>
+          <div class="bg-cimop-card border border-slate-800 rounded-lg p-2">
+            <div class="text-[10px] text-slate-400">M_weather</div>
+            <div class="font-bold text-amber-400 text-sm">×${m.M_weather}</div>
+          </div>
+          <div class="col-span-2 sm:col-span-1 bg-cimop-card border border-slate-800 rounded-lg p-2">
+            <div class="text-[10px] text-slate-400">M_safety</div>
+            <div class="font-bold ${m.M_safety === 0 ? 'text-rose-400' : 'text-emerald-400'} text-sm">×${m.M_safety}</div>
+          </div>
+        </div>
+
+        <!-- Operational & Safety Metadata -->
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-3 text-xs">
+          <div class="space-y-1">
+            <p class="text-slate-200"><strong class="text-amber-400">AI Role Strategy:</strong> ${zone.roleGuidance[state.role]}</p>
+            <p class="text-slate-400"><strong class="text-slate-200">Audience Mix:</strong> ${zone.audienceMix} • <strong class="text-slate-200">Dwell:</strong> ${zone.dwellTime}</p>
+          </div>
+          <div class="bg-cimop-card/90 border border-slate-800 rounded-lg p-2.5 space-y-1">
+            <p class="text-slate-300"><i class="fa-solid fa-square-parking text-emerald-400 mr-1.5"></i><strong>Safe Staging:</strong> ${zone.parking}</p>
+            <p class="text-slate-300"><i class="fa-solid fa-truck-medical text-rose-400 mr-1.5"></i><strong>EMS Response:</strong> ${zone.emsTime}</p>
+          </div>
+        </div>
+      `;
+    }
+
+    // =========================================================================
+    // 6. LAYER 4: AUTOMATED FIELD DISPATCH CARD & PACKING CHECKLIST
+    // =========================================================================
+    function renderFieldDispatchCard() {
+      const scoredZones = HEX_ZONES
+        .filter(z => state.quadrant === 'all' || z.quadrant === state.quadrant)
+        .map(z => ({ zone: z, metrics: computeZoneYield(z) }))
+        .sort((a, b) => b.metrics.netYield - a.metrics.netYield);
+
+      const top3 = scoredZones.slice(0, 3);
+      const shelteredBackup = HEX_ZONES
+        .filter(z => z.sheltered && (state.quadrant === 'all' || z.quadrant === state.quadrant || z.id === 'east-pkp-shelter'))
+        .map(z => ({ zone: z, metrics: computeZoneYield(z) }))
+        .sort((a, b) => b.metrics.netYield - a.metrics.netYield)[0];
+
+      const grid = document.getElementById('dispatch-sites-grid');
+      let html = top3.map((item, idx) => `
+        <div onclick="selectZoneFromDispatch('${item.zone.id}')" class="rounded-xl bg-cimop-sub hover:bg-slate-800/80 border ${item.metrics.M_safety === 0 ? 'border-rose-500/50' : 'border-slate-800'} p-3 cursor-pointer transition">
+          <div class="flex items-center justify-between gap-2 mb-1">
+            <span class="text-[10px] font-mono font-extrabold px-2 py-0.5 rounded bg-emerald-500/20 text-emerald-300">PRIMARY #${idx + 1}</span>
+            <span class="font-mono font-extrabold text-xs ${item.metrics.M_safety === 0 ? 'text-rose-400' : 'text-emerald-400'}">Y = ${item.metrics.netYield}</span>
+          </div>
+          <div class="font-bold text-sm text-white truncate">${item.zone.name}</div>
+          <div class="text-[11px] text-slate-400 mt-0.5">${item.zone.quadLabel} • ${item.zone.permitStatus}</div>
+        </div>
+      `).join('');
+
+      if (shelteredBackup) {
+        html += `
+          <div onclick="selectZoneFromDispatch('${shelteredBackup.zone.id}')" class="rounded-xl bg-cyan-950/30 hover:bg-cyan-950/50 border border-cyan-500/40 p-3 cursor-pointer transition">
+            <div class="flex items-center justify-between gap-2 mb-1">
+              <span class="text-[10px] font-mono font-extrabold px-2 py-0.5 rounded bg-cyan-500 text-slate-950">WEATHER-PIVOT BACKUP</span>
+              <span class="font-mono font-extrabold text-xs text-cyan-300">Y = ${shelteredBackup.metrics.netYield}</span>
+            </div>
+            <div class="font-bold text-sm text-white truncate">${shelteredBackup.zone.name}</div>
+            <div class="text-[11px] text-cyan-200/80 mt-0.5">Covered/Indoor Shelter (+0.35 Rain Resilience)</div>
+          </div>
+        `;
+      }
+      grid.innerHTML = html;
+
+      // Dynamic Packing Checklist based on live wind, UV, vog & rain
+      const ballastWeight = state.sim.wind > 20 ? '40 lb Canopy Ballast Weights (Wind > 20mph)' : '25 lb Standard Canopy Weights';
+      const hydrationVol = state.sim.uv >= 10 ? '3.0L Electrolyte Water + Reef-Safe SPF 50+' : '2.0L Drinking Water + SPF 30+';
+      const vogKit = state.sim.vog > 90 ? 'REQUIRED: NIOSH N95 / P100 Vog Respirator Kit' : 'Standby N95 Mask (Vog AQI Moderate)';
+      const rainGear = state.sim.rain >= 0.25 ? 'Heavy-Duty Rain Poncho + Waterproof Board Sleeve' : 'Light Windbreaker / Packable Poncho';
+
+      const checklistItems = [
+        { icon: 'fa-weight-hanging text-amber-400', text: ballastWeight },
+        { icon: 'fa-bottle-water text-cyan-400', text: hydrationVol },
+        { icon: 'fa-mask-face text-rose-400', text: vogKit },
+        { icon: 'fa-vest text-emerald-400', text: 'ANSI Class 2 High-Vis Vest + ' + rainGear }
+      ];
+
+      document.getElementById('dynamic-packing-list').innerHTML = checklistItems.map(i => `
+        <div class="flex items-center gap-2 bg-cimop-card border border-slate-800 rounded-lg p-2">
+          <i class="fa-solid ${i.icon} shrink-0"></i>
+          <span class="text-slate-200">${i.text}</span>
+        </div>
+      `).join('');
+    }
+
+    function selectZoneFromDispatch(id) {
+      state.selectedHexId = id;
+      renderGisHexGrid();
+      renderHexInspector();
+    }
+
+    function copyDispatchBrief() {
+      const top = HEX_ZONES.map(z => ({ z, m: computeZoneYield(z) })).sort((a, b) => b.m.netYield - a.m.netYield)[0];
+      const text = `CIMOP FIELD DISPATCH (${new Date().toLocaleDateString()}): Top Zone: ${top.z.name} [Y=${top.m.netYield}]. Permit: ${top.z.permitStatus}. EMS: ${top.z.emsTime}.`;
+      const ta = document.createElement('textarea');
+      ta.value = text;
+      document.body.appendChild(ta);
+      ta.select();
+      document.execCommand('copy');
+      document.body.removeChild(ta);
+      showToast('Dispatch Brief Copied', 'Daily mission brief copied to clipboard.', 'success');
+    }
+
+    // =========================================================================
+    // 7. SCENARIO SIMULATOR & HARD GUARDRAIL ENGINE (SECTION 8.2 / 8.3)
+    // =========================================================================
+    function runSimulation() {
+      state.sim.cruise = document.getElementById('sim-cruise').checked;
+      state.sim.festival = document.getElementById('sim-festival').checked;
+      state.sim.kilauea = document.getElementById('sim-kilauea').checked;
+      state.sim.rain = parseFloat(document.getElementById('sim-rain').value);
+      state.sim.wind = parseInt(document.getElementById('sim-wind').value, 10);
+      state.sim.uv = parseInt(document.getElementById('sim-uv').value, 10);
+      state.sim.vog = parseInt(document.getElementById('sim-vog').value, 10);
+      state.sim.hwy130Close = document.getElementById('sim-hwy130-close').checked;
+      state.sim.floodWarning = document.getElementById('sim-flood').checked;
+      state.sim.wildfireEvac = document.getElementById('sim-wildfire').checked;
+
+      document.getElementById('val-rain').textContent = `${state.sim.rain.toFixed(2)} in/hr`;
+      document.getElementById('val-wind').textContent = `${state.sim.wind} mph`;
+      document.getElementById('val-uv').textContent = `UV ${state.sim.uv}`;
+      document.getElementById('val-vog').textContent = `AQI ${state.sim.vog}`;
+
+      renderAll();
+    }
+
+    function applyQuickPreset(preset) {
+      if (preset === 'cruise') {
+        document.getElementById('sim-cruise').checked = true;
+        showToast('Cruise Ship Surge Active', '+0.40 Event Multiplier applied to Hilo & Kona Pier.', 'info');
+      } else if (preset === 'eruption') {
+        document.getElementById('sim-kilauea').checked = true;
+        document.getElementById('sim-vog').value = 115;
+        showToast('Kīlauea Fountaining Active', '+0.60 Volcano surge active; Vog AQI elevated to 115.', 'warning');
+      } else if (preset === 'rainstorm') {
+        document.getElementById('sim-rain').value = 0.55;
+        document.getElementById('sim-wind').value = 26;
+        showToast('Heavy Windward Rain Simulated', 'Open-air sites penalized; Sheltered hubs boosted +0.35.', 'info');
+      } else if (preset === 'closure') {
+        document.getElementById('sim-hwy130-close').checked = true;
+      }
+      runSimulation();
+    }
+
+    function resetSimulator() {
+      document.getElementById('sim-cruise').checked = false;
+      document.getElementById('sim-festival').checked = false;
+      document.getElementById('sim-kilauea').checked = false;
+      document.getElementById('sim-rain').value = 0.12;
+      document.getElementById('sim-wind').value = 16;
+      document.getElementById('sim-uv').value = 9;
+      document.getElementById('sim-vog').value = 64;
+      document.getElementById('sim-hwy130-close').checked = false;
+      document.getElementById('sim-flood').checked = false;
+      document.getElementById('sim-wildfire').checked = false;
+      runSimulation();
+      showToast('Baseline Restored', 'All simulator parameters reset to live defaults.', 'success');
+    }
+
+    function renderSimulatorRankings() {
+      const ranked = HEX_ZONES.map(z => ({ z, m: computeZoneYield(z) })).sort((a, b) => b.m.netYield - a.m.netYield);
+      document.getElementById('simulator-rankings-list').innerHTML = ranked.map((item, idx) => `
+        <div class="rounded-xl bg-cimop-card border ${item.m.M_safety === 0 ? 'border-rose-500/50' : 'border-slate-800'} p-3 flex items-center justify-between gap-3">
+          <div>
+            <div class="flex items-center gap-2">
+              <span class="font-mono text-xs font-bold text-slate-400">#${idx + 1}</span>
+              <span class="font-bold text-sm text-white">${item.z.name}</span>
+              ${item.z.sheltered ? '<span class="text-[10px] font-mono px-1.5 py-0.5 rounded bg-cyan-500/20 text-cyan-300">SHELTER</span>' : ''}
+            </div>
+            <div class="text-[11px] font-mono text-slate-400 mt-1">
+              D̂_ped:${item.m.D_ped} | Ê_event:${item.m.E_event} | T̂_bus:${item.m.T_transit} | M_wx:×${item.m.M_weather} | M_safe:×${item.m.M_safety}
+            </div>
+          </div>
+          <div class="text-right shrink-0">
+            <div class="font-mono font-extrabold text-lg ${item.m.M_safety === 0 ? 'text-rose-400' : (item.m.netYield >= 80 ? 'text-emerald-400' : 'text-amber-400')}">
+              ${item.m.netYield}
+            </div>
+            <div class="text-[10px] font-mono text-slate-400">Y(z,t)</div>
+          </div>
+        </div>
+      `).join('');
+    }
+
+    function updateGuardrailBanner() {
+      const zeroedZones = HEX_ZONES.map(z => ({ z, m: computeZoneYield(z) })).filter(item => item.m.M_safety === 0);
+      const banner = document.getElementById('guardrail-banner');
+
+      if (zeroedZones.length > 0) {
+        banner.classList.remove('hidden');
+        document.getElementById('guardrail-zone-tag').textContent = zeroedZones.map(i => i.z.short).join(', ');
+        document.getElementById('guardrail-message').textContent =
+          `${zeroedZones[0].m.guardrailReason} — Zone(s) hard-zeroed (M_safety = 0). Automated Re-Route & Pivot Alert active to sheltered hubs (+0.35 boost).`;
+      } else {
+        banner.classList.add('hidden');
+      }
+    }
+
+    function pivotToShelteredBackup() {
+      state.selectedHexId = 'east-pkp-shelter';
+      switchMainView('cop');
+      renderAll();
+      showToast('Sheltered Pivot Executed', 'Relocated active target to Prince Kūhiō Plaza Sheltered Transit Hub.', 'success');
+    }
+
+    function updateTopTelemetryBar() {
+      document.getElementById('telem-nws').textContent = `ENE ${state.sim.wind}kt • Rain ${state.sim.rain.toFixed(2)}" • UV ${state.sim.uv}`;
+      document.getElementById('telem-vog').textContent = `Kīlauea WATCH • AQI ${state.sim.vog} ${state.sim.vog > 100 ? '(UNHEALTHY)' : '(Mod)'}`;
+      const evParts = [];
+      if (state.sim.cruise) evParts.push('Cruise +0.40');
+      if (state.sim.festival) evParts.push('Festival +0.85');
+      if (state.sim.kilauea) evParts.push('Lava +0.60');
+      document.getElementById('telem-event').textContent = evParts.length ? evParts.join(' | ') : 'Base +0.15 (Weekend Market)';
+
+      const spd130 = document.getElementById('spd-130');
+      if (state.sim.hwy130Close) {
+        spd130.textContent = '0 mph (CLOSED)';
+        spd130.className = 'text-rose-400 font-bold';
+      } else {
+        spd130.textContent = '24 mph (Congested)';
+        spd130.className = 'text-amber-400 font-bold';
+      }
+    }
+
+    // =========================================================================
+    // 8. TELEMETRY FEEDS, SIGNAGE ENGINE & PEER CHECK-INS
+    // =========================================================================
+    function renderNlpFeed() {
+      document.getElementById('nlp-incident-feed').innerHTML = NLP_INCIDENTS.map(item => `
+        <div class="rounded-lg bg-cimop-sub border border-slate-800 p-2.5 text-xs">
+          <div class="flex items-center justify-between mb-1">
+            <span class="font-mono font-bold text-[10px] px-1.5 py-0.5 rounded bg-${item.color}-500/20 text-${item.color}-300">${item.tag}</span>
+            <span class="font-mono text-[10px] text-slate-500">${item.time}</span>
+          </div>
+          <p class="text-slate-300 leading-snug">${item.text}</p>
+        </div>
+      `).join('');
+    }
+
+    const SIGN_PHRASES = [
+      { main: 'Stay Dry Hilo! Mahalo for the Support ☔', sub: 'DRIVE ALOHA • SUPPORT LOCAL OHANA' },
+      { main: 'Weekend Market Visitors Welcome! 🌺', sub: 'FRESH ISLAND GOODS • MAHALO FOR SUPPORTING LOCAL' },
+      { main: 'Easy Does It on Hwy 130 • Drive Aloha 🚗', sub: 'PUNA STRONG • GET HOME SAFE' },
+      { main: 'Aloha Kailua-Kona! Fresh Local Treats Ahead 🍍', sub: 'PULL IN SAFELY • MAHALO NUI LOA' }
+    ];
+
+    function cycleSignPhrase() {
+      state.signIdx = (state.signIdx + 1) % SIGN_PHRASES.length;
+      const p = SIGN_PHRASES[state.signIdx];
+      document.getElementById('sign-main-text').textContent = `"${p.main}"`;
+      document.getElementById('sign-sub-text').textContent = p.sub;
+    }
+
+    function copySignPhrase() {
+      const txt = `${document.getElementById('sign-main-text').textContent} — ${document.getElementById('sign-sub-text').textContent}`;
+      const ta = document.createElement('textarea');
+      ta.value = txt;
+      document.body.appendChild(ta);
+      ta.select();
+      document.execCommand('copy');
+      document.body.removeChild(ta);
+      showToast('Sign Phrase Copied', 'Ready to transcribe onto your whiteboard.', 'success');
+    }
+
+    function renderMutualAid() {
+      document.getElementById('mutual-aid-feed').innerHTML = MUTUAL_AID_DATA.map(m => `
+        <div class="rounded-lg bg-cimop-sub border border-slate-800 p-2 flex items-start gap-2">
+          <span class="font-mono font-bold text-[9px] px-1.5 py-0.5 rounded bg-${m.color}-500/20 text-${m.color}-300 shrink-0 mt-0.5">${m.badge}</span>
+          <span class="text-slate-300 leading-snug">${m.text}</span>
+        </div>
+      `).join('');
+    }
+
+    function triggerSafetyCheckIn() {
+      state.countdownSec = 3600;
+      showToast('Peer Safety Check-In Confirmed', 'GPS corridor status verified & 60-minute safety timer reset.', 'success');
+    }
+
+    function startPeerCountdown() {
+      setInterval(() => {
+        if (state.countdownSec > 0) state.countdownSec--;
+        const mins = String(Math.floor(state.countdownSec / 60)).padStart(2, '0');
+        const secs = String(state.countdownSec % 60).padStart(2, '0');
+        const el = document.getElementById('peer-timer-display');
+        if (el) el.textContent = `Next Check-In: ${mins}m ${secs}s`;
+      }, 1000);
+    }
+
+    function showToast(title, message, type = 'info') {
+      const container = document.getElementById('toast-container');
+      const styles = {
+        info: 'border-cyan-500/50 bg-slate-900 text-cyan-300',
+        success: 'border-emerald-500/50 bg-slate-900 text-emerald-300',
+        warning: 'border-amber-500/50 bg-slate-900 text-amber-300'
+      };
+      const toast = document.createElement('div');
+      toast.className = `pointer-events-auto rounded-xl border ${styles[type]} p-3 shadow-2xl backdrop-blur-md text-xs transition-all duration-300`;
+      toast.innerHTML = `<div class="font-bold text-white">${title}</div><div class="text-slate-300 mt-0.5">${message}</div>`;
+      container.appendChild(toast);
+      setTimeout(() => toast.remove(), 3800);
+    }
+  </script>
+</body>
+</html>

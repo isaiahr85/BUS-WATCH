@@ -1,0 +1,2303 @@
+<!DOCTYPE html>
+<html lang="en" class="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <meta name="theme-color" content="#090d16" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <title>CIMOP AR • Big Island Android Operations, Street Map & Social Studio</title>
+
+  <!-- Inter Font -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+
+  <!-- Leaflet GIS Street Map -->
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'system-ui', '-apple-system', 'sans-serif'],
+          },
+          colors: {
+            obsidian: '#090d16',
+            surface: '#111827',
+            card: '#161f32',
+            accent: '#14b8a6',
+            lava: '#f97316',
+            ocean: '#0ea5e9',
+          }
+        }
+      }
+    };
+  </script>
+
+  <!-- Minimal Essential Styles for Font, Leaflet Container & Scrollbar Cleanliness -->
+  <style>
+    html, body {
+      font-family: 'Inter', system-ui, -apple-system, sans-serif;
+      overscroll-behavior: none;
+    }
+    .leaflet-container {
+      background: #0f172a;
+      font-family: 'Inter', sans-serif;
+      z-index: 10;
+    }
+    .leaflet-popup-content-wrapper {
+      background: #0f172a;
+      color: #f8fafc;
+      border: 1px solid rgba(56, 189, 248, 0.35);
+      border-radius: 14px;
+    }
+    .leaflet-popup-tip {
+      background: #0f172a;
+    }
+    .no-scrollbar::-webkit-scrollbar { display: none; }
+    .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+  </style>
+</head>
+
+<body class="bg-obsidian text-slate-100 antialiased min-h-screen flex flex-col selection:bg-teal-500/30">
+
+  <!-- ==================== TOP ANDROID APP BAR ==================== -->
+  <header class="sticky top-0 z-40 bg-obsidian/95 backdrop-blur-md border-b border-slate-800/80 px-3 sm:px-5 py-2.5">
+    <div class="max-w-7xl mx-auto flex items-center justify-between gap-2">
+      <!-- App Identity -->
+      <div class="flex items-center gap-2.5 min-w-0">
+        <div class="w-9 h-9 rounded-2xl bg-gradient-to-br from-teal-400 via-sky-500 to-indigo-600 flex items-center justify-center shadow-lg shadow-teal-500/20 shrink-0">
+          <!-- AR Target SVG Icon -->
+          <svg class="w-5 h-5 text-white" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M3 8V5a2 2 0 012-2h3m8 0h3a2 2 0 012 2v3m0 8v3a2 2 0 01-2 2h-3m-8 0H5a2 2 0 01-2-2v-3" />
+            <circle cx="12" cy="12" r="3" />
+          </svg>
+        </div>
+        <div class="min-w-0">
+          <div class="flex items-center gap-1.5">
+            <h1 class="text-sm sm:text-base font-extrabold tracking-tight text-white truncate">CIMOP AR</h1>
+            <span class="px-1.5 py-0.5 text-[10px] font-bold uppercase tracking-wider rounded-md bg-teal-500/15 text-teal-300 border border-teal-500/30">Android</span>
+          </div>
+          <p id="headerLocationSub" class="text-[11px] text-slate-400 truncate">Origin: Orchidland (Hwy 130) • Big Island</p>
+        </div>
+      </div>
+
+      <!-- Live Telemetry Pills & Controls -->
+      <div class="flex items-center gap-1.5 sm:gap-2 shrink-0">
+        <!-- Mission Selector -->
+        <select id="missionSelect" aria-label="Mission Profile" class="bg-slate-900 border border-slate-700/80 text-slate-200 text-xs font-semibold rounded-xl px-2.5 py-1.5 focus:outline-none focus:ring-2 focus:ring-teal-500 cursor-pointer">
+          <option value="commerce">Street Commerce</option>
+          <option value="outreach" selected>Community Outreach</option>
+          <option value="safety">Safety & Events</option>
+        </select>
+
+        <!-- Weather Gate Badge -->
+        <button id="weatherTierBtn" onclick="switchTab('dashboard')" class="hidden sm:flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl bg-emerald-500/15 border border-emerald-500/35 text-emerald-300 text-xs font-bold transition hover:bg-emerald-500/25">
+          <span id="weatherTierDot" class="w-2 h-2 rounded-full bg-emerald-400 animate-pulse"></span>
+          <span id="weatherTierLabel">GREEN • W 0.90</span>
+        </button>
+
+        <!-- Android Sensor & APK Spec Modal Button -->
+        <button onclick="openAndroidModal()" class="p-2 rounded-xl bg-slate-900 border border-slate-700/80 text-slate-300 hover:text-white hover:border-teal-500/50 transition" title="Android ARCore & Sensor Status">
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <rect x="6" y="2" width="12" height="20" rx="3" />
+            <path d="M12 18h.01" />
+          </svg>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- ==================== MAIN WORKSPACE ==================== -->
+  <main class="flex-1 max-w-7xl w-full mx-auto px-2.5 sm:px-5 pt-3 pb-24 lg:pb-6 grid grid-cols-1 lg:grid-cols-12 gap-4">
+
+    <!-- LEFT / PRIMARY INTERACTIVE STAGE (8 cols on desktop, full width on mobile) -->
+    <section class="lg:col-span-8 flex flex-col gap-3 min-w-0">
+
+      <!-- Desktop Tab Bar (Hidden on Mobile where Bottom Nav is used) -->
+      <div class="hidden lg:grid grid-cols-4 gap-2 bg-surface/90 p-1.5 rounded-2xl border border-slate-800">
+        <button onclick="switchTab('ar')" data-tab="ar" class="tab-btn flex items-center justify-center gap-2 py-2.5 px-3 rounded-xl text-xs font-bold transition bg-teal-500 text-slate-950 shadow-md">
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M3 8V5a2 2 0 012-2h3m8 0h3a2 2 0 012 2v3m0 8v3a2 2 0 01-2 2h-3m-8 0H5a2 2 0 01-2-2v-3"/><circle cx="12" cy="12" r="2.5"/></svg>
+          AR Street HUD
+        </button>
+        <button onclick="switchTab('map')" data-tab="map" class="tab-btn flex items-center justify-center gap-2 py-2.5 px-3 rounded-xl text-xs font-bold transition text-slate-400 hover:text-white hover:bg-slate-800/70">
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M9 20l-5.447-2.724A1 1 0 013 16.382V5.618a1 1 0 011.447-.894L9 7m0 13l6-3m-6 3V7m6 10l4.553 2.276A1 1 0 0021 18.382V7.618a1 1 0 00-.553-.894L15 4m0 13V4m0 0L9 7"/></svg>
+          Street Map Aid
+        </button>
+        <button onclick="switchTab('dashboard')" data-tab="dashboard" class="tab-btn flex items-center justify-center gap-2 py-2.5 px-3 rounded-xl text-xs font-bold transition text-slate-400 hover:text-white hover:bg-slate-800/70">
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M4 6a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2H6a2 2 0 01-2-2V6zm10 0a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2h-2a2 2 0 01-2-2V6zM4 16a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2H6a2 2 0 01-2-2v-2zm10 0a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2h-2a2 2 0 01-2-2v-2z"/></svg>
+          CIMOP Intel Hub
+        </button>
+        <button onclick="switchTab('social')" data-tab="social" class="tab-btn flex items-center justify-center gap-2 py-2.5 px-3 rounded-xl text-xs font-bold transition text-slate-400 hover:text-white hover:bg-slate-800/70">
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M3 9a2 2 0 012-2h.93a2 2 0 001.664-.89l.812-1.22A2 2 0 0110.07 4h3.86a2 2 0 011.664.89l.812 1.22A2 2 0 0018.07 7H19a2 2 0 012 2v9a2 2 0 01-2 2H5a2 2 0 01-2-2V9z"/><circle cx="12" cy="13" r="3"/></svg>
+          Social Post Studio
+        </button>
+      </div>
+
+      <!-- ==================== TAB 1: AR STREET HUD ==================== -->
+      <div id="panel-ar" class="tab-panel flex flex-col gap-3">
+        <!-- AR Viewport Container -->
+        <div id="arViewport" class="relative w-full h-[64vh] min-h-[440px] max-h-[640px] rounded-3xl overflow-hidden bg-slate-950 border border-slate-700/80 shadow-2xl select-none touch-none">
+          <!-- Live Rear Camera Feed (Hidden unless enabled) -->
+          <video id="arVideo" autoplay playsinline muted class="absolute inset-0 w-full h-full object-cover hidden"></video>
+
+          <!-- Interactive AR Canvas (Draws Simulated Big Island Street + 3D Directional Chevrons + Reticle + Waypoint Anchors) -->
+          <canvas id="arCanvas" class="absolute inset-0 w-full h-full block cursor-grab active:cursor-grabbing"></canvas>
+
+          <!-- Top AR Compass & Turn-by-Turn Street Banner -->
+          <div class="absolute top-3 left-3 right-3 z-20 flex flex-col gap-2 pointer-events-none">
+            <!-- Turn-by-Turn Directional Aid Card -->
+            <div class="pointer-events-auto bg-slate-950/80 backdrop-blur-md border border-teal-500/40 rounded-2xl p-2.5 sm:p-3 flex items-center justify-between gap-2 shadow-xl">
+              <div class="flex items-center gap-2.5 min-w-0">
+                <div id="arTurnIcon" class="w-10 h-10 rounded-xl bg-teal-500/20 border border-teal-400/50 flex items-center justify-center text-teal-300 shrink-0">
+                  <svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M5 10l7-7m0 0l7 7m-7-7v18" />
+                  </svg>
+                </div>
+                <div class="min-w-0">
+                  <div class="flex items-center gap-1.5 flex-wrap">
+                    <span id="arNextAction" class="text-xs sm:text-sm font-extrabold text-white truncate">Head NW on Hwy 130 → Hilo</span>
+                    <span id="arDistPill" class="px-1.5 py-0.5 rounded-md bg-sky-500/20 text-sky-300 text-[10px] font-bold">13.4 mi • 29 min</span>
+                  </div>
+                  <p id="arSafetyCue" class="text-[11px] text-amber-300 truncate">⚠ Hwy 130 Orchidland Roundabout Work • Stage at Moʻoheau Lot</p>
+                </div>
+              </div>
+              <button onclick="switchTab('map')" class="px-2.5 py-2 rounded-xl bg-slate-800/90 hover:bg-slate-700 text-slate-200 text-[11px] font-bold border border-slate-600/60 shrink-0">
+                Map
+              </button>
+            </div>
+
+            <!-- Compass Heading Bar -->
+            <div class="flex items-center justify-between gap-2 px-1">
+              <div class="bg-slate-950/75 backdrop-blur-md border border-slate-700/70 rounded-xl px-2.5 py-1 flex items-center gap-2 text-[11px] font-bold">
+                <span class="text-teal-400">HDG</span>
+                <span id="arHeadingVal" class="text-white font-mono">335° NW</span>
+                <span class="text-slate-500">|</span>
+                <span class="text-sky-400">BRG</span>
+                <span id="arTargetBrgVal" class="text-white font-mono">338°</span>
+              </div>
+              <div id="arCameraBadge" class="bg-slate-950/75 backdrop-blur-md border border-slate-700/70 rounded-xl px-2.5 py-1 text-[11px] font-semibold text-slate-300 flex items-center gap-1.5">
+                <span id="arCamDot" class="w-2 h-2 rounded-full bg-sky-400"></span>
+                <span id="arCamText">AR Sim Street</span>
+              </div>
+            </div>
+          </div>
+
+          <!-- Floating Interactive AR POI Chips (Rendered dynamically by JS) -->
+          <div id="arPoiLayer" class="absolute inset-0 z-10 pointer-events-none overflow-hidden"></div>
+
+          <!-- Bottom AR Action Dock -->
+          <div class="absolute bottom-3 left-3 right-3 z-20 flex flex-col gap-2">
+            <!-- Drag / Sensor Hint & Target Selector -->
+            <div class="flex items-center justify-between gap-2">
+              <div class="bg-slate-950/75 backdrop-blur-md border border-slate-700/70 rounded-xl px-2.5 py-1 text-[10px] sm:text-[11px] text-slate-300">
+                Drag screen to pan 360° AR view • Tap waypoints to lock
+              </div>
+              <button onclick="alignHeadingToTarget()" class="bg-teal-500/20 hover:bg-teal-500/35 backdrop-blur-md border border-teal-400/50 text-teal-200 rounded-xl px-2.5 py-1 text-[11px] font-bold transition">
+                Align to Route
+              </button>
+            </div>
+
+            <!-- Main AR Camera / Snap / GPS Controls -->
+            <div class="bg-slate-950/85 backdrop-blur-md border border-slate-700/80 rounded-2xl p-2 flex items-center justify-between gap-2">
+              <!-- Live Camera Toggle -->
+              <button id="toggleCameraBtn" onclick="toggleLiveCamera()" class="flex-1 flex items-center justify-center gap-1.5 py-2.5 px-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-xs font-bold text-white border border-slate-700 transition">
+                <svg class="w-4 h-4 text-teal-400" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M15 10l4.553-2.276A1 1 0 0121 8.618v6.764a1 1 0 01-1.447.894L15 14M5 18h8a2 2 0 002-2V8a2 2 0 00-2-2H5a2 2 0 00-2 2v8a2 2 0 002 2z"/></svg>
+                <span id="camBtnLabel">Live Cam</span>
+              </button>
+
+              <!-- Primary AR Snapshot -> Social Studio Trigger -->
+              <button onclick="captureArToSocial()" class="flex-[1.35] flex items-center justify-center gap-2 py-2.5 px-3 rounded-xl bg-gradient-to-r from-teal-400 to-sky-500 hover:from-teal-300 hover:to-sky-400 text-slate-950 text-xs font-extrabold shadow-lg shadow-teal-500/25 transition active:scale-95">
+                <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M3 9a2 2 0 012-2h.93a2 2 0 001.664-.89l.812-1.22A2 2 0 0110.07 4h3.86a2 2 0 011.664.89l.812 1.22A2 2 0 0018.07 7H19a2 2 0 012 2v9a2 2 0 01-2 2H5a2 2 0 01-2-2V9z"/><circle cx="12" cy="13" r="3"/></svg>
+                AR Snap → Social
+              </button>
+
+              <!-- Android GPS / Compass Sensor Button -->
+              <button onclick="requestAndroidSensors()" class="flex-1 flex items-center justify-center gap-1.5 py-2.5 px-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-xs font-bold text-white border border-slate-700 transition">
+                <svg class="w-4 h-4 text-sky-400" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 2v2m0 16v2m10-10h-2M4 12H2m15.364-7.364l-1.414 1.414M6.05 17.95l-1.414 1.414m0-12.728l1.414 1.414m11.314 11.314l1.414 1.414M12 8a4 4 0 100 8 4 4 0 000-8z"/></svg>
+                <span>GPS Lock</span>
+              </button>
+            </div>
+          </div>
+        </div>
+
+        <!-- Quick Route Selector Strip Below AR -->
+        <div class="bg-card border border-slate-800 rounded-2xl p-3 grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+          <div>
+            <label for="originSelect" class="block text-[10px] font-bold uppercase tracking-wider text-slate-400 mb-1">Field Origin (GPS / Node)</label>
+            <select id="originSelect" class="w-full bg-slate-900 border border-slate-700 rounded-xl px-3 py-2 text-xs font-semibold text-white focus:outline-none focus:ring-2 focus:ring-teal-500"></select>
+          </div>
+          <div>
+            <label for="destSelect" class="block text-[10px] font-bold uppercase tracking-wider text-slate-400 mb-1">AR Navigation Target</label>
+            <select id="destSelect" class="w-full bg-slate-900 border border-slate-700 rounded-xl px-3 py-2 text-xs font-semibold text-teal-300 focus:outline-none focus:ring-2 focus:ring-teal-500"></select>
+          </div>
+        </div>
+      </div>
+
+      <!-- ==================== TAB 2: STREET MAP & DIRECTIONAL AID ==================== -->
+      <div id="panel-map" class="tab-panel hidden flex-col gap-3">
+        <!-- Map Layer Toggle Bar -->
+        <div class="bg-card border border-slate-800 rounded-2xl p-2.5 flex flex-wrap items-center justify-between gap-2">
+          <div class="flex flex-wrap items-center gap-1.5">
+            <button onclick="toggleMapLayer('nodes')" id="layer-nodes" class="px-2.5 py-1.5 rounded-xl text-[11px] font-bold bg-teal-500/20 text-teal-300 border border-teal-500/40">25 CIMOP Nodes</button>
+            <button onclick="toggleMapLayer('hazards')" id="layer-hazards" class="px-2.5 py-1.5 rounded-xl text-[11px] font-bold bg-rose-500/20 text-rose-300 border border-rose-500/40">HFN & Roadwork</button>
+            <button onclick="toggleMapLayer('vog')" id="layer-vog" class="px-2.5 py-1.5 rounded-xl text-[11px] font-bold bg-amber-500/20 text-amber-300 border border-amber-500/40">Vog Plume</button>
+            <button onclick="toggleMapLayer('transit')" id="layer-transit" class="px-2.5 py-1.5 rounded-xl text-[11px] font-bold bg-sky-500/20 text-sky-300 border border-sky-500/40">Hele-On Hubs</button>
+          </div>
+          <button onclick="fitRouteBounds()" class="px-3 py-1.5 rounded-xl text-[11px] font-bold bg-slate-800 hover:bg-slate-700 text-white border border-slate-700">
+            Center Route
+          </button>
+        </div>
+
+        <!-- Leaflet Interactive Street Map -->
+        <div class="relative w-full h-[52vh] min-h-[370px] rounded-3xl overflow-hidden border border-slate-700/80 shadow-2xl">
+          <div id="bigIslandMap" class="w-full h-full"></div>
+          <!-- Map Legend Overlay -->
+          <div class="absolute bottom-3 left-3 z-[400] bg-slate-950/85 backdrop-blur-md border border-slate-700/80 rounded-2xl p-2.5 text-[10px] space-y-1 pointer-events-none">
+            <div class="font-bold text-slate-200 uppercase tracking-wider mb-1">GIS Tactical Overlay</div>
+            <div class="flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-full bg-emerald-400"></span><span>Tier 1 High Opportunity (NOPS 80+)</span></div>
+            <div class="flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-full bg-sky-400"></span><span>Tier 2 Regional Hub (NOPS 65–79)</span></div>
+            <div class="flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-full bg-amber-400"></span><span>Tier 3–4 Rural / Caution Node</span></div>
+            <div class="flex items-center gap-1.5"><span class="w-4 h-0.5 bg-rose-500 inline-block"></span><span>Vision Zero HFN / Active Construction</span></div>
+          </div>
+        </div>
+
+        <!-- Turn-by-Turn Street Directional Aid Panel -->
+        <div class="bg-card border border-slate-800 rounded-2xl p-4 space-y-3">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <div>
+              <h2 class="text-sm font-extrabold text-white flex items-center gap-2">
+                <span class="w-2 h-2 rounded-full bg-teal-400"></span>
+                Street Directional Aid & Safe Staging Plan
+              </h2>
+              <p id="routeSummaryText" class="text-xs text-slate-400 mt-0.5">Orchidland → Hilo • 13.4 mi • Est. 29 min (incl. Hwy 130 roadwork buffer)</p>
+            </div>
+            <button onclick="launchArFromMap()" class="px-3.5 py-2 rounded-xl bg-teal-500 hover:bg-teal-400 text-slate-950 text-xs font-extrabold transition shadow-md">
+              Launch AR Nav →
+            </button>
+          </div>
+
+          <!-- Dynamic Turn Steps -->
+          <ol id="turnByTurnList" class="space-y-2 text-xs"></ol>
+
+          <!-- Safe Staging & Crossing Protocol Box -->
+          <div id="mapSafetyProtocolBox" class="rounded-xl bg-slate-900/90 border border-amber-500/35 p-3 text-xs text-slate-300"></div>
+        </div>
+      </div>
+
+      <!-- ==================== TAB 3: CIMOP INTEL HUB DASHBOARD ==================== -->
+      <div id="panel-dashboard" class="tab-panel hidden flex-col gap-3">
+        <!-- Live Environmental & Operational Simulator -->
+        <div class="bg-card border border-slate-800 rounded-2xl p-4 space-y-3">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <div>
+              <h2 class="text-sm font-extrabold text-white">Weather, Vog & Pulse Telemetry Simulator</h2>
+              <p class="text-[11px] text-slate-400">Real-time CIMOP formula: <span class="font-mono text-teal-300">NOPS = (0.65·O + 0.35·S) · W(z,t)</span></p>
+            </div>
+            <button onclick="resetTelemetryDefaults()" class="px-2.5 py-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-[11px] font-bold text-slate-300 border border-slate-700">Reset Dec 2026 Baseline</button>
+          </div>
+
+          <!-- Sliders Grid -->
+          <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+            <div class="bg-slate-900/80 border border-slate-800 rounded-xl p-2.5">
+              <div class="flex justify-between text-[11px] font-bold mb-1">
+                <span class="text-sky-300">Rainfall Rate</span>
+                <span id="valRain" class="font-mono text-white">1.5 mm/hr</span>
+              </div>
+              <input id="sliderRain" type="range" min="0" max="20" step="0.5" value="1.5" class="w-full accent-sky-400 cursor-pointer" />
+            </div>
+            <div class="bg-slate-900/80 border border-slate-800 rounded-xl p-2.5">
+              <div class="flex justify-between text-[11px] font-bold mb-1">
+                <span class="text-teal-300">Wind Speed</span>
+                <span id="valWind" class="font-mono text-white">14 mph</span>
+              </div>
+              <input id="sliderWind" type="range" min="0" max="45" step="1" value="14" class="w-full accent-teal-400 cursor-pointer" />
+            </div>
+            <div class="bg-slate-900/80 border border-slate-800 rounded-xl p-2.5">
+              <div class="flex justify-between text-[11px] font-bold mb-1">
+                <span class="text-amber-300">Vog / Air Quality</span>
+                <span id="valAqi" class="font-mono text-white">48 AQI</span>
+              </div>
+              <input id="sliderAqi" type="range" min="15" max="175" step="5" value="48" class="w-full accent-amber-400 cursor-pointer" />
+            </div>
+          </div>
+
+          <!-- Island Event & Hazard Toggles -->
+          <div class="flex flex-wrap gap-2 pt-1">
+            <label class="flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl bg-slate-900 border border-slate-700/80 text-[11px] font-semibold cursor-pointer">
+              <input id="chkCruise" type="checkbox" checked class="accent-teal-400 rounded" />
+              <span>Cruise Surge (Hilo/Kona)</span>
+            </label>
+            <label class="flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl bg-slate-900 border border-slate-700/80 text-[11px] font-semibold cursor-pointer">
+              <input id="chkVolcano" type="checkbox" class="accent-orange-500 rounded" />
+              <span>Kīlauea Summit Glow Surge</span>
+            </label>
+            <label class="flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl bg-slate-900 border border-slate-700/80 text-[11px] font-semibold cursor-pointer">
+              <input id="chkKonaWind" type="checkbox" class="accent-amber-400 rounded" />
+              <span>Kona Winds (NE Vog Shift)</span>
+            </label>
+            <label class="flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl bg-slate-900 border border-slate-700/80 text-[11px] font-semibold cursor-pointer">
+              <input id="chkHwy130" type="checkbox" checked class="accent-rose-500 rounded" />
+              <span>Hwy 130 Roundabout Work</span>
+            </label>
+          </div>
+        </div>
+
+        <!-- Sector Filter & Ranked Locations -->
+        <div class="bg-card border border-slate-800 rounded-2xl p-4 space-y-3">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <h3 class="text-sm font-extrabold text-white">Live AI-Ranked Big Island Nodes (25 Locations)</h3>
+            <div class="flex items-center gap-1 bg-slate-900 p-1 rounded-xl border border-slate-800">
+              <button onclick="setSectorFilter('All')" data-sector="All" class="sector-btn px-2.5 py-1 rounded-lg text-[11px] font-bold bg-teal-500 text-slate-950">All</button>
+              <button onclick="setSectorFilter('East')" data-sector="East" class="sector-btn px-2.5 py-1 rounded-lg text-[11px] font-bold text-slate-400 hover:text-white">East</button>
+              <button onclick="setSectorFilter('West')" data-sector="West" class="sector-btn px-2.5 py-1 rounded-lg text-[11px] font-bold text-slate-400 hover:text-white">West</button>
+              <button onclick="setSectorFilter('North')" data-sector="North" class="sector-btn px-2.5 py-1 rounded-lg text-[11px] font-bold text-slate-400 hover:text-white">North</button>
+              <button onclick="setSectorFilter('South')" data-sector="South" class="sector-btn px-2.5 py-1 rounded-lg text-[11px] font-bold text-slate-400 hover:text-white">South</button>
+            </div>
+          </div>
+
+          <div id="rankedNodesGrid" class="grid grid-cols-1 md:grid-cols-2 gap-2.5 max-h-[420px] overflow-y-auto pr-1"></div>
+        </div>
+
+        <!-- 3-Point Field Safety Check-In -->
+        <div class="bg-card border border-slate-800 rounded-2xl p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+          <div class="space-y-1">
+            <h3 class="text-xs font-extrabold uppercase tracking-wider text-teal-300">3-Point Dead-Zone Safety Check-In</h3>
+            <div class="flex flex-wrap gap-3 text-xs text-slate-300">
+              <label class="flex items-center gap-1.5 cursor-pointer"><input id="chkHiVis" type="checkbox" checked class="accent-teal-400" /> ANSI Class 2 Hi-Vis</label>
+              <label class="flex items-center gap-1.5 cursor-pointer"><input id="chkHydration" type="checkbox" checked class="accent-teal-400" /> Hydration / Rain Shell</label>
+              <label class="flex items-center gap-1.5 cursor-pointer"><input id="chkOfflineMap" type="checkbox" checked class="accent-teal-400" /> Offline Map + SOS</label>
+            </div>
+            <p id="lastCheckInText" class="text-[11px] text-slate-400">No check-in logged yet for current shift.</p>
+          </div>
+          <button onclick="logSafetyCheckIn()" class="px-4 py-2.5 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 text-xs font-extrabold shrink-0 transition shadow-md">
+            Log Check-In
+          </button>
+        </div>
+      </div>
+
+      <!-- ==================== TAB 4: SOCIAL MEDIA POST-READY STUDIO ==================== -->
+      <div id="panel-social" class="tab-panel hidden flex-col gap-3">
+        <div class="bg-card border border-slate-800 rounded-2xl p-4 grid grid-cols-1 md:grid-cols-12 gap-4">
+          <!-- Left: Post Visual Canvas Preview -->
+          <div class="md:col-span-5 flex flex-col items-center gap-2.5">
+            <div class="w-full flex items-center justify-between gap-1">
+              <span class="text-[11px] font-extrabold uppercase tracking-wider text-teal-300">AR-Infused Visual</span>
+              <div class="flex gap-1 bg-slate-900 p-1 rounded-xl border border-slate-800">
+                <button onclick="setSocialRatio('9:16')" data-ratio="9:16" class="ratio-btn px-2 py-1 rounded-lg text-[10px] font-bold bg-teal-500 text-slate-950">9:16</button>
+                <button onclick="setSocialRatio('4:5')" data-ratio="4:5" class="ratio-btn px-2 py-1 rounded-lg text-[10px] font-bold text-slate-400 hover:text-white">4:5</button>
+                <button onclick="setSocialRatio('1:1')" data-ratio="1:1" class="ratio-btn px-2 py-1 rounded-lg text-[10px] font-bold text-slate-400 hover:text-white">1:1</button>
+              </div>
+            </div>
+
+            <!-- Rendered Post Image Canvas -->
+            <div class="w-full flex justify-center bg-slate-950/90 rounded-2xl p-2.5 border border-slate-800">
+              <canvas id="socialCanvas" class="rounded-xl max-h-[390px] w-auto max-w-full shadow-2xl border border-slate-700/70"></canvas>
+            </div>
+
+            <!-- Visual Style Selector -->
+            <div class="w-full grid grid-cols-2 gap-1.5">
+              <select id="socialThemeSelect" onchange="renderSocialCanvas()" class="bg-slate-900 border border-slate-700 rounded-xl px-2.5 py-2 text-[11px] font-semibold text-white">
+                <option value="ar">Tactical AR Overlay</option>
+                <option value="sunset">Aloha Sunset Card</option>
+                <option value="alert">Community Safety Brief</option>
+                <option value="commerce">Street Market Promo</option>
+              </select>
+              <button onclick="switchTab('ar')" class="px-2.5 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-[11px] font-bold text-teal-300 border border-slate-700">
+                Retake AR Snap
+              </button>
+            </div>
+          </div>
+
+          <!-- Right: Ready-to-Post Copy, Platform Controls & Export -->
+          <div class="md:col-span-7 flex flex-col gap-3">
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <h2 class="text-sm font-extrabold text-white">Social Media Post-Ready Generator</h2>
+              <div class="flex gap-1 bg-slate-900 p-1 rounded-xl border border-slate-800">
+                <button onclick="setSocialPlatform('instagram')" data-plat="instagram" class="plat-btn px-2.5 py-1 rounded-lg text-[10px] font-bold bg-gradient-to-r from-pink-500 to-orange-400 text-white">Instagram</button>
+                <button onclick="setSocialPlatform('tiktok')" data-plat="tiktok" class="plat-btn px-2.5 py-1 rounded-lg text-[10px] font-bold text-slate-400 hover:text-white">TikTok</button>
+                <button onclick="setSocialPlatform('facebook')" data-plat="facebook" class="plat-btn px-2.5 py-1 rounded-lg text-[10px] font-bold text-slate-400 hover:text-white">Facebook</button>
+                <button onclick="setSocialPlatform('x')" data-plat="x" class="plat-btn px-2.5 py-1 rounded-lg text-[10px] font-bold text-slate-400 hover:text-white">X / Alerts</button>
+              </div>
+            </div>
+
+            <!-- Custom Headline & CTA -->
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
+              <div>
+                <label for="socialHeadlineInput" class="block text-[10px] font-bold uppercase text-slate-400 mb-1">Graphic Overlay Headline</label>
+                <input id="socialHeadlineInput" type="text" oninput="renderSocialCanvas()" class="w-full bg-slate-900 border border-slate-700 rounded-xl px-3 py-2 text-xs font-semibold text-white focus:outline-none focus:ring-2 focus:ring-teal-500" />
+              </div>
+              <div>
+                <label for="socialSubInput" class="block text-[10px] font-bold uppercase text-slate-400 mb-1">Location / Staging Tag</label>
+                <input id="socialSubInput" type="text" oninput="renderSocialCanvas()" class="w-full bg-slate-900 border border-slate-700 rounded-xl px-3 py-2 text-xs font-semibold text-teal-300 focus:outline-none focus:ring-2 focus:ring-teal-500" />
+              </div>
+            </div>
+
+            <!-- Generated Caption Box -->
+            <div class="flex-1 flex flex-col">
+              <div class="flex items-center justify-between mb-1">
+                <label for="socialCaptionBox" class="text-[10px] font-bold uppercase text-slate-400">Post Caption & Local Hashtags (Editable)</label>
+                <div class="flex items-center gap-2">
+                  <span id="socialCharCount" class="text-[10px] font-mono text-slate-400">0 chars</span>
+                  <button onclick="generateSocialCopy()" class="text-[11px] font-bold text-teal-400 hover:text-teal-300">↻ Regenerate</button>
+                </div>
+              </div>
+              <textarea id="socialCaptionBox" rows="7" oninput="updateCharCount()" class="w-full flex-1 bg-slate-900 border border-slate-700 rounded-2xl p-3 text-xs leading-relaxed text-slate-100 focus:outline-none focus:ring-2 focus:ring-teal-500 resize-none"></textarea>
+            </div>
+
+            <!-- Action Export Buttons -->
+            <div class="grid grid-cols-1 sm:grid-cols-3 gap-2">
+              <button onclick="copySocialCaption()" class="flex items-center justify-center gap-1.5 py-2.5 px-3 rounded-xl bg-teal-500 hover:bg-teal-400 text-slate-950 text-xs font-extrabold transition shadow-md">
+                <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 01-2-2V4a2 2 0 012-2h9a2 2 0 012 2v1"/></svg>
+                Copy Caption
+              </button>
+              <button onclick="downloadSocialImage()" class="flex items-center justify-center gap-1.5 py-2.5 px-3 rounded-xl bg-sky-500 hover:bg-sky-400 text-slate-950 text-xs font-extrabold transition shadow-md">
+                <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4"/></svg>
+                Save PNG
+              </button>
+              <button onclick="shareNativeAndroid()" class="flex items-center justify-center gap-1.5 py-2.5 px-3 rounded-xl bg-slate-800 hover:bg-slate-700 text-white text-xs font-bold border border-slate-700 transition">
+                <svg class="w-4 h-4 text-teal-400" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M8.684 13.342C8.886 12.938 9 12.482 9 12c0-.482-.114-.938-.316-1.342m0 2.684a3 3 0 110-2.684m0 2.684l6.632 3.316m-6.632-6l6.632-3.316m0 0a3 3 0 105.367-2.684 3 3 0 00-5.367 2.684zm0 9.316a3 3 0 105.368 2.684 3 3 0 00-5.368-2.684z"/></svg>
+                Android Share
+              </button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- RIGHT TELEMETRY & AI DISPATCH SIDEBAR (4 cols on desktop, stacked neatly on mobile) -->
+    <aside class="lg:col-span-4 flex flex-col gap-3">
+      <!-- Active Target Intelligence Card -->
+      <div class="bg-card border border-slate-800 rounded-3xl p-4 space-y-3 shadow-xl">
+        <div class="flex items-start justify-between gap-2">
+          <div>
+            <span class="text-[10px] font-bold uppercase tracking-wider text-teal-400">Active AR & Route Target</span>
+            <h2 id="sideTargetName" class="text-base font-extrabold text-white mt-0.5">Hilo (Downtown / Market)</h2>
+            <p id="sideTargetMeta" class="text-[11px] text-slate-400">East Hawaiʻi • Tier 1 • EMS ~6 min</p>
+          </div>
+          <div class="text-right shrink-0">
+            <div id="sideTargetNops" class="text-2xl font-black text-emerald-400 leading-none">88.1</div>
+            <div class="text-[10px] font-bold text-slate-400 uppercase mt-0.5">Live NOPS</div>
+          </div>
+        </div>
+
+        <!-- Score Bars -->
+        <div class="grid grid-cols-3 gap-2 text-center">
+          <div class="bg-slate-900/90 rounded-xl p-2 border border-slate-800">
+            <div class="text-[10px] text-slate-400 font-semibold">Opportunity</div>
+            <div id="sideOppScore" class="text-sm font-extrabold text-sky-300">94</div>
+          </div>
+          <div class="bg-slate-900/90 rounded-xl p-2 border border-slate-800">
+            <div class="text-[10px] text-slate-400 font-semibold">Safety</div>
+            <div id="sideSafeScore" class="text-sm font-extrabold text-emerald-300">77</div>
+          </div>
+          <div class="bg-slate-900/90 rounded-xl p-2 border border-slate-800">
+            <div class="text-[10px] text-slate-400 font-semibold">Weather W</div>
+            <div id="sideWeatherW" class="text-sm font-extrabold text-teal-300">0.95</div>
+          </div>
+        </div>
+
+        <!-- Staging & Peak Info -->
+        <div class="space-y-1.5 text-xs bg-slate-900/70 rounded-2xl p-3 border border-slate-800/80">
+          <div class="flex gap-2">
+            <span class="text-teal-400 font-bold shrink-0">Peak:</span>
+            <span id="sidePeakWindow" class="text-slate-200">Wed/Sat Market 07:00–15:00; Tue Cruise</span>
+          </div>
+          <div class="flex gap-2">
+            <span class="text-sky-400 font-bold shrink-0">Stage:</span>
+            <span id="sideStaging" class="text-slate-200">Moʻoheau Lot / Kamehameha Ave Arcades</span>
+          </div>
+          <div class="flex gap-2">
+            <span class="text-amber-400 font-bold shrink-0">Risks:</span>
+            <span id="sideHazards" class="text-amber-200/90">Persistent rain, Bayfront crossings, Bridge work</span>
+          </div>
+        </div>
+
+        <!-- Quick Action Buttons -->
+        <div class="grid grid-cols-2 gap-2">
+          <button onclick="switchTab('map')" class="py-2 px-3 rounded-xl bg-slate-800 hover:bg-slate-700 text-xs font-bold text-white border border-slate-700 transition">
+            Street Directions
+          </button>
+          <button onclick="preparePostForTarget()" class="py-2 px-3 rounded-xl bg-gradient-to-r from-teal-500 to-sky-500 hover:from-teal-400 hover:to-sky-400 text-xs font-extrabold text-slate-950 transition">
+            Draft Social Post
+          </button>
+        </div>
+      </div>
+
+      <!-- AI Top 3 Live Recommendations -->
+      <div class="bg-card border border-slate-800 rounded-3xl p-4 space-y-2.5">
+        <div class="flex items-center justify-between">
+          <h3 class="text-xs font-extrabold uppercase tracking-wider text-slate-300">AI Top 3 Dispatches Right Now</h3>
+          <span id="sideMissionBadge" class="text-[10px] font-bold px-2 py-0.5 rounded-md bg-teal-500/15 text-teal-300 border border-teal-500/30">Outreach</span>
+        </div>
+        <div id="topThreeList" class="space-y-2"></div>
+      </div>
+
+      <!-- Active Island Triggers Feed -->
+      <div class="bg-card border border-slate-800 rounded-3xl p-4 space-y-2">
+        <h3 class="text-xs font-extrabold uppercase tracking-wider text-slate-300">Live Hawaiʻi Island Feeds</h3>
+        <div id="islandTriggersFeed" class="space-y-2 text-[11px]"></div>
+      </div>
+    </aside>
+  </main>
+
+  <!-- ==================== MOBILE ANDROID BOTTOM NAVIGATION BAR ==================== -->
+  <nav class="lg:hidden fixed bottom-0 left-0 right-0 z-40 bg-obsidian/95 backdrop-blur-lg border-t border-slate-800 px-2 py-1.5">
+    <div class="grid grid-cols-4 gap-1 max-w-md mx-auto">
+      <button onclick="switchTab('ar')" data-mtab="ar" class="mtab-btn flex flex-col items-center justify-center py-1.5 rounded-2xl text-teal-400 bg-teal-500/10">
+        <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M3 8V5a2 2 0 012-2h3m8 0h3a2 2 0 012 2v3m0 8v3a2 2 0 01-2 2h-3m-8 0H5a2 2 0 01-2-2v-3"/><circle cx="12" cy="12" r="2.5"/></svg>
+        <span class="text-[10px] font-bold mt-0.5">AR HUD</span>
+      </button>
+      <button onclick="switchTab('map')" data-mtab="map" class="mtab-btn flex flex-col items-center justify-center py-1.5 rounded-2xl text-slate-400">
+        <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M9 20l-5.447-2.724A1 1 0 013 16.382V5.618a1 1 0 011.447-.894L9 7m0 13l6-3m-6 3V7m6 10l4.553 2.276A1 1 0 0021 18.382V7.618a1 1 0 00-.553-.894L15 4m0 13V4m0 0L9 7"/></svg>
+        <span class="text-[10px] font-bold mt-0.5">Street Map</span>
+      </button>
+      <button onclick="switchTab('dashboard')" data-mtab="dashboard" class="mtab-btn flex flex-col items-center justify-center py-1.5 rounded-2xl text-slate-400">
+        <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M4 6a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2H6a2 2 0 01-2-2V6zm10 0a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2h-2a2 2 0 01-2-2V6zM4 16a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2H6a2 2 0 01-2-2v-2zm10 0a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2h-2a2 2 0 01-2-2v-2z"/></svg>
+        <span class="text-[10px] font-bold mt-0.5">CIMOP</span>
+      </button>
+      <button onclick="switchTab('social')" data-mtab="social" class="mtab-btn flex flex-col items-center justify-center py-1.5 rounded-2xl text-slate-400">
+        <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M3 9a2 2 0 012-2h.93a2 2 0 001.664-.89l.812-1.22A2 2 0 0110.07 4h3.86a2 2 0 011.664.89l.812 1.22A2 2 0 0018.07 7H19a2 2 0 012 2v9a2 2 0 01-2 2H5a2 2 0 01-2-2V9z"/><circle cx="12" cy="13" r="3"/></svg>
+        <span class="text-[10px] font-bold mt-0.5">Social</span>
+      </button>
+    </div>
+  </nav>
+
+  <!-- ==================== ANDROID PACKAGING & SENSOR STATUS MODAL ==================== -->
+  <div id="androidModal" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-950/80 backdrop-blur-sm p-4">
+    <div class="bg-card border border-slate-700 rounded-3xl max-w-lg w-full p-5 space-y-4 shadow-2xl">
+      <div class="flex items-center justify-between">
+        <div>
+          <h3 class="text-base font-extrabold text-white">Android ARCore & Sensor Readiness</h3>
+          <p class="text-xs text-slate-400">PWA + Capacitor / Android WebView Deployment Diagnostics</p>
+        </div>
+        <button onclick="closeAndroidModal()" class="p-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-300">✕</button>
+      </div>
+
+      <div id="sensorDiagList" class="grid grid-cols-2 gap-2 text-xs"></div>
+
+      <div class="bg-slate-900 rounded-2xl p-3 border border-slate-800 space-y-1.5 text-[11px] text-slate-300">
+        <div class="font-bold text-teal-300">Android APK / Field Deployment Path</div>
+        <p>• <strong>Instant Android Install:</strong> Open in Android Chrome → Menu → <em>Add to Home Screen</em> for full-screen Material-3 AR app behavior.</p>
+        <p>• <strong>Native APK Wrapper:</strong> Wrap this single file via <code>Capacitor</code> + <code>@capacitor/camera</code> + <code>@capacitor/geolocation</code> + ARCore Geospatial API for offline Big Island dead-zone caching.</p>
+        <p>• <strong>Zero-PII Governance:</strong> All GPS coordinates and social exports stay strictly on-device until explicitly shared by the field operator.</p>
+      </div>
+
+      <div class="flex justify-end gap-2">
+        <button onclick="requestAndroidSensors(); closeAndroidModal();" class="px-4 py-2 rounded-xl bg-teal-500 hover:bg-teal-400 text-slate-950 text-xs font-extrabold">Enable Sensors</button>
+        <button onclick="closeAndroidModal()" class="px-4 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-white text-xs font-bold">Close</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== IN-APP TOAST NOTIFICATION (NO alert()) ==================== -->
+  <div id="toastContainer" class="fixed top-16 right-3 z-50 flex flex-col gap-2 pointer-events-none max-w-xs w-full"></div>
+
+  <!-- ==================== CORE APPLICATION LOGIC ==================== -->
+  <script>
+    /* ============================================================================
+       1. BIG ISLAND CIMOP GEOSPATIAL DATASET (ALL 25 NODES + HAZARDS + HUBS)
+       ============================================================================ */
+    const BIG_ISLAND_NODES = [
+      // EAST HAWAIʻI
+      { id: 'hilo', name: 'Hilo (Downtown / Market)', sector: 'East', lat: 19.7241, lon: -155.0868, opp: 94, safe: 77, tier: 'T1', ems: 6, rainK: 0.06, rainTau: 2.0,
+        peak: 'Wed/Sat Market 07:00–15:00; Tue Cruise', staging: 'Moʻoheau Lot / Kamehameha Ave Arcades',
+        hazards: 'Persistent rain, Bayfront crossings, Bridge work', tags: '#Hilo #HiloFarmersMarket #EastHawaii #BigIsland',
+        outreachBonus: 10, commerceBonus: 8, safetyBonus: 6, corridor: 'Hwy 11 / Bayfront' },
+      { id: 'pahoa', name: 'Pāhoa (Puna Kai / Village)', sector: 'East', lat: 19.4959, lon: -154.9462, opp: 84, safe: 72, tier: 'T1', ems: 12, rainK: 0.06, rainTau: 2.0,
+        peak: 'Daily 10:00–17:00; Sun Market; Wed Night', staging: 'Puna Kai Shopping Center Lot (Permitted)',
+        hazards: 'Wet boardwalk slips, Hwy 130 approach delays', tags: '#Pahoa #PunaKai #LowerPuna #BigIsland',
+        outreachBonus: 14, commerceBonus: 4, safetyBonus: 5, corridor: 'Hwy 130' },
+      { id: 'keaau', name: 'Keaʻau (Shopping Ctr / Gateway)', sector: 'East', lat: 19.6224, lon: -155.0405, opp: 79, safe: 65, tier: 'T2', ems: 10, rainK: 0.06, rainTau: 2.0,
+        peak: 'M–F 07:00–08:30, 14:30–17:30; Sat AM', staging: 'Keaʻau Shopping Center Interior Lot',
+        hazards: 'Hwy 11/130 HFN zone; zero roadside staging', tags: '#Keaau #Puna #EastHawaii #BigIsland',
+        outreachBonus: 9, commerceBonus: 3, safetyBonus: 8, corridor: 'Hwy 11 / Hwy 130' },
+      { id: 'volcano', name: 'Volcano (Village / Cooper Ctr)', sector: 'East', lat: 19.4308, lon: -155.2361, opp: 77, safe: 67, tier: 'T2', ems: 18, rainK: 0.08, rainTau: 1.8,
+        peak: 'Sun Market 06:00–10:00; Active Kīlauea Glow', staging: 'Cooper Center / Kīlauea General Lot',
+        hazards: 'Dense fog, cold rain, tephra & SO2 shifts', tags: '#VolcanoVillage #HVNP #Kilauea #BigIsland',
+        outreachBonus: 6, commerceBonus: 5, safetyBonus: 16, corridor: 'Hwy 11' },
+      { id: 'orchidland', name: 'Orchidland (Hwy 130 Node)', sector: 'East', lat: 19.5608, lon: -155.0086, opp: 71, safe: 54, tier: 'T2', ems: 14, rainK: 0.06, rainTau: 2.0,
+        peak: 'M–F 15:30–18:00; Sun Makuʻu Overflow', staging: 'Orchidland General Store Lot (Off Hwy 130)',
+        hazards: 'CRITICAL Dec 2026+ Roundabout Construction & HFN', tags: '#Orchidland #Puna #Hwy130 #BigIsland',
+        outreachBonus: 8, commerceBonus: 0, safetyBonus: 14, corridor: 'Hwy 130' },
+      { id: 'ainaloa', name: 'Ainaloa (Longhouse / Hub)', sector: 'East', lat: 19.5261, lon: -154.9912, opp: 68, safe: 58, tier: 'T2', ems: 15, rainK: 0.06, rainTau: 2.0,
+        peak: 'Weekends 09:00–15:00; Community Dates', staging: 'Ainaloa Community Association Longhouse',
+        hazards: 'Roundabout widening congestion; dark roads', tags: '#Ainaloa #Puna #HawaiiIsland',
+        outreachBonus: 12, commerceBonus: -2, safetyBonus: 7, corridor: 'Hwy 130' },
+      { id: 'mountain_view', name: 'Mountain View (Village Core)', sector: 'East', lat: 19.5553, lon: -155.1095, opp: 63, safe: 59, tier: 'T3', ems: 16, rainK: 0.07, rainTau: 2.0,
+        peak: 'M–F 07:30–09:00, 14:30–17:00; Sat AM', staging: 'Mountain View Village Plaza',
+        hazards: 'Heavy rain/fog, Hwy 11 HFN & resurfacing', tags: '#MountainViewHI #UpperPuna #BigIsland',
+        outreachBonus: 13, commerceBonus: -4, safetyBonus: 6, corridor: 'Hwy 11' },
+      { id: 'kurtistown', name: 'Kurtistown (Hwy 11 Corridor)', sector: 'East', lat: 19.5944, lon: -155.0596, opp: 56, safe: 57, tier: 'T3', ems: 12, rainK: 0.06, rainTau: 2.0,
+        peak: 'Weekday AM/PM Post Office & Store Stops', staging: 'Community Board / J. Hara Lot (Permitted)',
+        hazards: 'High-speed Hwy 11 HFN; zero continuous sidewalks', tags: '#Kurtistown #EastHawaii #BigIsland',
+        outreachBonus: 7, commerceBonus: -5, safetyBonus: 4, corridor: 'Hwy 11' },
+      { id: 'hawaiian_acres', name: 'Hawaiian Acres (HACA Center)', sector: 'East', lat: 19.5410, lon: -155.0510, opp: 55, safe: 52, tier: 'T3', ems: 26, rainK: 0.07, rainTau: 2.0,
+        peak: 'Scheduled HACA Meetings & Weekend Clinics', staging: 'HACA Community Center (Road 8)',
+        hazards: 'Unpaved roads, weak cell signal, long EMS lag', tags: '#HawaiianAcres #PunaCommunity #BigIsland',
+        outreachBonus: 16, commerceBonus: -8, safetyBonus: 5, corridor: 'Moho Rd / Hwy 11' },
+
+      // WEST HAWAIʻI
+      { id: 'kailua_kona', name: 'Kailua-Kona (Aliʻi Dr / Pier)', sector: 'West', lat: 19.6400, lon: -155.9969, opp: 96, safe: 79, tier: 'T1', ems: 5, rainK: 0.22, rainTau: 0.5,
+        peak: 'Wed Cruise 08:30–15:30; Daily 16:00–20:30', staging: 'Kailua Pier Civic Plaza / Coconut Grove Lot',
+        hazards: 'High midday UV (11+), Palani/Hwy 19 crossings, vog', tags: '#KailuaKona #AliiDrive #WestHawaii #BigIsland',
+        outreachBonus: 5, commerceBonus: 14, safetyBonus: 9, corridor: 'Hwy 19 / Aliʻi Dr' },
+      { id: 'waikoloa_resorts', name: 'Waikoloa Resorts (Queens\'/Kings\')', sector: 'West', lat: 19.9145, lon: -155.8808, opp: 90, safe: 88, tier: 'T1', ems: 12, rainK: 0.24, rainTau: 0.3,
+        peak: 'Daily 10:30–14:00, 17:00–21:00', staging: 'Queens\' Marketplace / Kings\' Shops (Permitted)',
+        hazards: 'Extreme UV (12+), canopy gusts, resort permits', tags: '#Waikoloa #KohalaCoast #BigIslandResorts',
+        outreachBonus: -4, commerceBonus: 15, safetyBonus: 4, corridor: 'Hwy 19' },
+      { id: 'mauna_lani', name: 'Mauna Lani (The Shops)', sector: 'West', lat: 19.9482, lon: -155.8594, opp: 82, safe: 89, tier: 'T1', ems: 14, rainK: 0.24, rainTau: 0.3,
+        peak: 'Daily 11:00–14:00, 17:30–20:30', staging: 'The Shops at Mauna Lani (Curated Partner)',
+        hazards: 'Strict resort permitting, intense midday heat', tags: '#MaunaLani #KohalaCoast #BigIsland',
+        outreachBonus: -6, commerceBonus: 13, safetyBonus: 2, corridor: 'Hwy 19' },
+      { id: 'keauhou', name: 'Keauhou (Shopping Ctr / Bay)', sector: 'West', lat: 19.5649, lon: -155.9613, opp: 81, safe: 86, tier: 'T1', ems: 8, rainK: 0.20, rainTau: 0.6,
+        peak: 'Sat Market 08:00–12:00; Daily 16:30–19:30', staging: 'Keauhou Shopping Center & Hele-On Hub',
+        hazards: 'Evening manta bay traffic, afternoon vog haze', tags: '#Keauhou #Kona #WestHawaii #BigIsland',
+        outreachBonus: 9, commerceBonus: 8, safetyBonus: 5, corridor: 'Aliʻi Dr / Hwy 11' },
+      { id: 'waikoloa_village', name: 'Waikoloa Village (Plaza / Highlands)', sector: 'West', lat: 19.9369, lon: -155.7928, opp: 76, safe: 74, tier: 'T2', ems: 14, rainK: 0.18, rainTau: 0.5,
+        peak: 'M–F 15:30–18:30; Sat–Sun 09:00–14:00', staging: 'Waikoloa Plaza / Highlands Center',
+        hazards: 'Sustained 25–35 mph winds, wildfire egress risk', tags: '#WaikoloaVillage #SouthKohala #BigIsland',
+        outreachBonus: 12, commerceBonus: 5, safetyBonus: 10, corridor: 'Waikoloa Rd / Hwy 190' },
+      { id: 'kohala_coast', name: 'Kohala Coast (Hapuna / Beaches)', sector: 'West', lat: 19.9926, lon: -155.8244, opp: 72, safe: 71, tier: 'T2', ems: 16, rainK: 0.25, rainTau: 0.2,
+        peak: 'Daily 09:30–15:00', staging: 'Hapuna State Beach Pavilion (Stewardship Only)',
+        hazards: 'Zero Hwy 19 walkability, extreme heat & surf', tags: '#HapunaBeach #KohalaCoast #MalamaHawaii',
+        outreachBonus: 3, commerceBonus: 2, safetyBonus: 13, corridor: 'Hwy 19' },
+      { id: 'holualoa', name: 'Hōlualoa (Village Coffee Core)', sector: 'West', lat: 19.6152, lon: -155.9484, opp: 64, safe: 70, tier: 'T3', ems: 11, rainK: 0.15, rainTau: 1.0,
+        peak: '1st Fri 17:30–20:30; Nov Coffee Festival', staging: 'Village Gallery Lots (Arrive Early)',
+        hazards: 'Narrow Mamalahoa Hwy shoulders, scarce parking', tags: '#Holualoa #KonaCoffee #BigIslandArts',
+        outreachBonus: 4, commerceBonus: 7, safetyBonus: 3, corridor: 'Hwy 180' },
+      { id: 'waikoloa_corridor', name: 'Waikoloa (Hwy 19–190 Corridor)', sector: 'West', lat: 19.9270, lon: -155.8350, opp: 55, safe: 68, tier: 'T3', ems: 15, rainK: 0.22, rainTau: 0.4,
+        peak: 'Commuter 07:00–08:30, 16:00–18:00', staging: 'Digital Geofence Only — Zero Roadside Ops',
+        hazards: 'High-speed highway traffic, brushfire corridor', tags: '#Waikoloa #Hwy19 #BigIslandTraffic',
+        outreachBonus: -2, commerceBonus: -5, safetyBonus: 7, corridor: 'Hwy 19 / Waikoloa Rd' },
+
+      // NORTH HAWAIʻI
+      { id: 'waimea', name: 'Waimea / Kamuela (Town & Markets)', sector: 'North', lat: 20.0234, lon: -155.6728, opp: 86, safe: 81, tier: 'T1', ems: 6, rainK: 0.11, rainTau: 1.4,
+        peak: 'Sat Markets 07:30–13:00; Cherry Blossom; Jul 4', staging: 'Parker Ranch Center / Waimea Town Market',
+        hazards: '25–35 mph funnel winds, Waiaka Roundabout work', tags: '#WaimeaHI #Kamuela #NorthHawaii #BigIsland',
+        outreachBonus: 10, commerceBonus: 9, safetyBonus: 7, corridor: 'Hwy 19 / Hwy 190' },
+      { id: 'hawi', name: 'Hāwī (Main St Village)', sector: 'North', lat: 20.2367, lon: -155.8303, opp: 72, safe: 76, tier: 'T2', ems: 24, rainK: 0.12, rainTau: 1.2,
+        peak: 'Daily 10:30–15:30; Weekend Pololū Visitors', staging: 'Hāwī Town Center Public Parking',
+        hazards: 'Brisk trades, tight street parking, remote EMS', tags: '#Hawi #NorthKohala #Pololu #BigIsland',
+        outreachBonus: 7, commerceBonus: 6, safetyBonus: 8, corridor: 'Hwy 270 / Hwy 250' },
+      { id: 'kawaihae', name: 'Kawaihae (Harbor / Shopping Ctr)', sector: 'North', lat: 20.0369, lon: -155.8294, opp: 69, safe: 74, tier: 'T2', ems: 15, rainK: 0.24, rainTau: 0.3,
+        peak: 'Daily 11:00–16:00; Weekend Spencer Beach', staging: 'Kawaihae Shopping Center / Spencer Pavilion',
+        hazards: 'Port freight trucks, intense coastal UV/heat', tags: '#Kawaihae #Puukohola #Kohala #BigIsland',
+        outreachBonus: 5, commerceBonus: 5, safetyBonus: 6, corridor: 'Hwy 270 / Hwy 19' },
+      { id: 'kapaau', name: 'Kapaʻau (Civic Ctr / Statue)', sector: 'North', lat: 20.2325, lon: -155.8031, opp: 67, safe: 77, tier: 'T2', ems: 25, rainK: 0.12, rainTau: 1.2,
+        peak: 'Weekdays Civic/Library; Jun 11 Kamehameha Day', staging: 'Kohala Civic Center / Hisaoka Gym Lot',
+        hazards: 'Remote EMS transport distance to Waimea', tags: '#Kapaau #NorthKohala #Kamehameha #BigIsland',
+        outreachBonus: 14, commerceBonus: 1, safetyBonus: 6, corridor: 'Hwy 270' },
+
+      // SOUTH HAWAIʻI (KAʻŪ)
+      { id: 'naalehu', name: 'Nāʻālehu (Bake Shop / Market)', sector: 'South', lat: 19.0631, lon: -155.5861, opp: 69, safe: 60, tier: 'T2', ems: 22, rainK: 0.14, rainTau: 1.0,
+        peak: 'Daily 10:00–15:00 Tour Buses; Wed/Sat Market', staging: 'Nāʻālehu Farmers Market / Bake Shop Perimeter',
+        hazards: 'Heavy SW vog plumes, Hwy 11 Kāwā flood cutoffs', tags: '#Naalehu #Kau #SouthHawaii #BigIsland',
+        outreachBonus: 12, commerceBonus: 4, safetyBonus: 8, corridor: 'Hwy 11' },
+      { id: 'ocean_view', name: 'Ocean View / HOVE (Town Ctr)', sector: 'South', lat: 19.1066, lon: -155.7689, opp: 70, safe: 56, tier: 'T2', ems: 32, rainK: 0.18, rainTau: 0.6,
+        peak: 'Sat Swap Meets 08:00–13:00; M–F 10:00–15:00', staging: 'Ocean View Town Center / Community Center',
+        hazards: 'Heavy vog, Hwy 11 HFN crossings, long EMS lag', tags: '#OceanViewHI #HOVE #KauCommunity #BigIsland',
+        outreachBonus: 18, commerceBonus: 0, safetyBonus: 9, corridor: 'Hwy 11' },
+      { id: 'punaluu', name: 'Punaluʻu (Black Sand Beach)', sector: 'South', lat: 19.1361, lon: -155.5042, opp: 64, safe: 58, tier: 'T3', ems: 20, rainK: 0.14, rainTau: 1.0,
+        peak: 'Daily 10:30–15:00 (Honu Tour Wave)', staging: 'Beach Park Pavilion (Wildlife Edu Only)',
+        hazards: 'Weak cell signal, narrow access road, honu rules', tags: '#Punaluu #BlackSandBeach #MalamaHonu #BigIsland',
+        outreachBonus: 4, commerceBonus: -2, safetyBonus: 12, corridor: 'Hwy 11' },
+      { id: 'south_point', name: 'South Point / Ka Lae', sector: 'South', lat: 18.9136, lon: -155.6819, opp: 42, safe: 38, tier: 'T4', ems: 42, rainK: 0.20, rainTau: 0.4,
+        peak: 'Daily 10:00–15:30 (Clear Trades)', staging: 'Safety & Cultural Signage Only — Zero Vending',
+        hazards: 'Extreme 35+ mph wind, cliff drops, zero cell/EMS', tags: '#SouthPoint #KaLae #HawaiiSafety #BigIsland',
+        outreachBonus: -6, commerceBonus: -15, safetyBonus: 15, corridor: 'South Point Rd' }
+    ];
+
+    // Vision Zero HFN & Active 2026–2027 HDOT Construction Polylines
+    const HAZARD_CORRIDORS = [
+      {
+        name: 'Hwy 130 HFN + Orchidland & Makuʻu Roundabouts (Dec 2026+)',
+        type: 'construction',
+        coords: [[19.6224, -155.0405], [19.5890, -155.0210], [19.5608, -155.0086], [19.5261, -154.9912], [19.4959, -154.9462]]
+      },
+      {
+        name: 'Hwy 11 Volcano Rd HFN & Resurfacing (Kurtistown–Mt View)',
+        type: 'hfn',
+        coords: [[19.6224, -155.0405], [19.5944, -155.0596], [19.5553, -155.1095], [19.4308, -155.2361]]
+      },
+      {
+        name: 'Hwy 19 Waiaka Roundabout & Waimea Corridor',
+        type: 'construction',
+        coords: [[20.0234, -155.6728], [20.0301, -155.7380], [20.0369, -155.8294]]
+      },
+      {
+        name: 'Hwy 11 Kaʻū / Ocean View HFN & Kāwā Flood Zone',
+        type: 'hfn',
+        coords: [[19.1361, -155.5042], [19.0631, -155.5861], [19.1066, -155.7689]]
+      },
+      {
+        name: 'Hwy 19 Queen Kaʻahumanu Kona Crossings',
+        type: 'hfn',
+        coords: [[19.7388, -156.0456], [19.6580, -155.9980], [19.6400, -155.9969]]
+      }
+    ];
+
+    // Hele-On Primary Transit & Safe Staging Hubs
+    const HELE_ON_HUBS = [
+      { name: 'Moʻoheau Bus Terminal (Hilo)', lat: 19.7235, lon: -155.0844, routes: 'Routes 1, 2, 10, 11, 40, 60, 80, 101–104' },
+      { name: 'Puna Kai Transit Hub (Pāhoa)', lat: 19.4968, lon: -154.9482, routes: 'Routes 40, 401, 402' },
+      { name: 'Keaʻau Old Volcano Rd Hub', lat: 19.6215, lon: -155.0418, routes: 'Routes 10, 11, 40, 403' },
+      { name: 'Loloku St Park & Ride (Kona)', lat: 19.6552, lon: -155.9924, routes: 'Routes 1, 2, 75, 76, 201, 202' },
+      { name: 'Keauhou Shopping Center Hub', lat: 19.5646, lon: -155.9617, routes: 'Routes 201, 204' },
+      { name: 'Parker Ranch Center Hub (Waimea)', lat: 20.0230, lon: -155.6712, routes: 'Routes 60, 75, 76, 301' },
+      { name: 'Ocean View Town Center Stop', lat: 19.1072, lon: -155.7682, routes: 'Routes 10, 12 Flex' }
+    ];
+
+    /* ============================================================================
+       2. GLOBAL APPLICATION STATE
+       ============================================================================ */
+    const state = {
+      activeTab: 'ar',
+      mission: 'outreach',
+      sectorFilter: 'All',
+      originId: 'orchidland',
+      destId: 'hilo',
+      userCoords: { lat: 19.5608, lon: -155.0086, isLiveGps: false },
+      heading: 335, // Degrees (0=N, 90=E, 180=S, 270=W)
+      isDraggingAr: false,
+      lastDragX: 0,
+      liveCamActive: false,
+      mediaStream: null,
+      telemetry: {
+        rain: 1.5,
+        wind: 14,
+        aqi: 48,
+        cruise: true,
+        volcano: false,
+        konaWind: false,
+        hwy130Work: true
+      },
+      mapLayersVisible: { nodes: true, hazards: true, vog: true, transit: true },
+      social: {
+        ratio: '9:16',
+        platform: 'instagram',
+        capturedImage: null // Stores canvas snapshot from AR HUD
+      },
+      checkInTime: null
+    };
+
+    // Leaflet Map References
+    let map = null;
+    let mapLayers = { nodes: null, hazards: null, vog: null, transit: null, route: null };
+
+    /* ============================================================================
+       3. MATHEMATICAL CIMOP SCORING & GEOSPATIAL ENGINE
+       ============================================================================ */
+
+    /**
+     * Computes Haversine distance in miles between two coordinates.
+     */
+    function haversineMiles(lat1, lon1, lat2, lon2) {
+      const R = 3958.8;
+      const toRad = d => (d * Math.PI) / 180;
+      const dLat = toRad(lat2 - lat1);
+      const dLon = toRad(lon2 - lon1);
+      const a = Math.sin(dLat / 2) ** 2 + Math.cos(toRad(lat1)) * Math.cos(toRad(lat2)) * Math.sin(dLon / 2) ** 2;
+      return R * 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
+    }
+
+    /**
+     * Computes initial compass bearing (0-360°) from point A to point B.
+     */
+    function computeBearing(lat1, lon1, lat2, lon2) {
+      const toRad = d => (d * Math.PI) / 180;
+      const toDeg = r => (r * 180) / Math.PI;
+      const y = Math.sin(toRad(lon2 - lon1)) * Math.cos(toRad(lat2));
+      const x = Math.cos(toRad(lat1)) * Math.sin(toRad(lat2)) - Math.sin(toRad(lat1)) * Math.cos(toRad(lat2)) * Math.cos(toRad(lon2 - lon1));
+      return (toDeg(Math.atan2(y, x)) + 360) % 360;
+    }
+
+    /**
+     * Converts numeric heading (0-360°) to cardinal label.
+     */
+    function cardinalLabel(deg) {
+      const dirs = ['N', 'NE', 'E', 'SE', 'S', 'SW', 'W', 'NW'];
+      return dirs[Math.round(((deg % 360) / 45)) % 8];
+    }
+
+    /**
+     * Computes Weather Adjustment Multiplier W(z,t) per CIMOP Section 3.3
+     */
+    function computeWeatherMultiplier(node) {
+      const t = state.telemetry;
+      // Regional rainfall scaling (East is wetter than West under standard trades)
+      let localRain = t.rain;
+      if (node.sector === 'West' && !t.konaWind) localRain *= 0.35;
+      if (node.sector === 'East') localRain *= 1.15;
+
+      // Rain decay alpha_rain
+      const alphaRain = Math.exp(-node.rainK * Math.max(0, localRain - node.rainTau));
+
+      // Wind penalty alpha_wind (Waimea/Waikoloa/South Point get funnel amplification)
+      let localWind = t.wind;
+      if (['waimea', 'waikoloa_village', 'waikoloa_resorts', 'south_point'].includes(node.id)) localWind *= 1.25;
+      let alphaWind = 1.0;
+      if (localWind >= 40) alphaWind = 0.0;
+      else if (localWind > 18) alphaWind = Math.max(0.45, 1.0 - ((localWind - 18) / 22) * 0.55);
+
+      // Vog AQI penalty (Trade winds push vog SW/West; Kona winds push vog NE/East)
+      let localAqi = t.aqi;
+      if (!t.konaWind && (node.sector === 'South' || node.sector === 'West')) localAqi *= 1.15;
+      if (t.konaWind && node.sector === 'East') localAqi *= 1.35;
+      if (t.volcano) localAqi += 22;
+
+      let alphaAqi = 1.0;
+      if (localAqi > 150) alphaAqi = 0.0;
+      else if (localAqi > 100) alphaAqi = 0.50;
+      else if (localAqi > 50) alphaAqi = 0.85;
+
+      // Heat/UV modifier
+      const alphaHeat = (node.sector === 'West' && localRain < 1) ? 0.96 : 1.0;
+
+      const W = Math.max(0, Math.min(1.1, alphaRain * alphaWind * alphaAqi * alphaHeat));
+      return { W: Number(W.toFixed(2)), localRain, localWind, localAqi };
+    }
+
+    /**
+     * Evaluates Live NOPS Score and Operational Tier for a given node.
+     */
+    function evaluateNode(node) {
+      const env = computeWeatherMultiplier(node);
+      const t = state.telemetry;
+
+      // Mission Profile Alignment
+      let missionDelta = 0;
+      if (state.mission === 'outreach') missionDelta = node.outreachBonus;
+      else if (state.mission === 'commerce') missionDelta = node.commerceBonus;
+      else missionDelta = node.safetyBonus;
+
+      // Event & Infrastructure Pulses
+      let pulseDelta = 0;
+      if (t.cruise && ['hilo', 'kailua_kona'].includes(node.id)) pulseDelta += 6.5;
+      if (t.volcano && ['volcano', 'mountain_view', 'hilo'].includes(node.id)) pulseDelta += 9.0;
+      if (t.hwy130Work && ['orchidland', 'ainaloa'].includes(node.id)) pulseDelta -= 5.0;
+
+      const adjOpp = Math.max(10, Math.min(100, node.opp + missionDelta + pulseDelta));
+      const baseScore = 0.65 * adjOpp + 0.35 * node.safe;
+      const liveNops = Number((baseScore * env.W).toFixed(1));
+
+      let weatherTier = 'GREEN';
+      if (env.W < 0.20) weatherTier = 'BLACK';
+      else if (env.W < 0.50) weatherTier = 'RED';
+      else if (env.W < 0.80) weatherTier = 'AMBER';
+
+      return { ...node, ...env, adjOpp, liveNops, weatherTier };
+    }
+
+    /**
+     * Returns all 25 nodes evaluated and sorted descending by live NOPS.
+     */
+    function getRankedNodes() {
+      return BIG_ISLAND_NODES.map(evaluateNode).sort((a, b) => b.liveNops - a.liveNops);
+    }
+
+    /**
+     * Builds realistic Big Island street/highway route waypoints & turn-by-turn steps.
+     */
+    function buildBigIslandRoute(origin, dest) {
+      const roadCoords = [[origin.lat, origin.lon]];
+      const steps = [];
+      let delayMins = 0;
+
+      if (origin.id === dest.id) {
+        return {
+          coords: [[origin.lat, origin.lon]],
+          miles: 0.2,
+          minutes: 4,
+          bearing: state.heading,
+          steps: [
+            { icon: 'stage', text: `Stage directly at ${origin.staging}.`, detail: `Peak window: ${origin.peak}` },
+            { icon: 'safety', text: `Verify crossing & visibility protocol.`, detail: origin.hazards }
+          ]
+        };
+      }
+
+      // Smart corridor stitching for Hawaiʻi Island highways
+      const isPuna = id => ['orchidland', 'ainaloa', 'pahoa', 'hawaiian_acres'].includes(id);
+      const isEast = n => n.sector === 'East';
+      const isWest = n => n.sector === 'West';
+      const isNorth = n => n.sector === 'North';
+      const isSouth = n => n.sector === 'South';
+
+      const keaau = [19.6224, -155.0405];
+      const hilo = [19.7241, -155.0868];
+      const saddle = [19.6875, -155.4710]; // DKI Hwy 200 Mauna Kea Access junction
+      const waimea = [20.0234, -155.6728];
+      const volcano = [19.4308, -155.2361];
+      const kona = [19.6400, -155.9969];
+
+      // Step 1: Departure
+      steps.push({
+        icon: 'start',
+        text: `Depart ${origin.name} via ${origin.corridor}`,
+        detail: `Check traffic & weather gate before entering highway.`
+      });
+
+      // Route via Keaʻau if entering/leaving Puna
+      if (isPuna(origin.id) && !isPuna(dest.id)) {
+        roadCoords.push(keaau);
+        if (state.telemetry.hwy130Work) {
+          delayMins += 18;
+          steps.push({ icon: 'warn', text: 'Proceed NB on Hwy 130 toward Keaʻau Junction', detail: 'Active Orchidland/Makuʻu roundabout construction (+18 min buffer).' });
+        } else {
+          steps.push({ icon: 'straight', text: 'Proceed NB on Hwy 130 to Keaʻau Junction', detail: 'Monitor contraflow lanes during weekday AM peak.' });
+        }
+      }
+
+      // Cross-Island Saddle Road (DKI Hwy 200) between East & West/North
+      if (isEast(origin) && (isWest(dest) || isNorth(dest))) {
+        if (origin.id !== 'hilo') roadCoords.push(hilo);
+        roadCoords.push(saddle);
+        steps.push({ icon: 'turn', text: 'Take Daniel K. Inouye Hwy (Route 200 / Saddle Rd) Westbound', detail: 'High-speed 60 mph interior pass; watch for fog & limited cell reception.' });
+        if (isNorth(dest)) {
+          roadCoords.push(waimea);
+          steps.push({ icon: 'turn', text: 'Connect North onto Hwy 190 / Hwy 19 toward Waimea', detail: 'Expect 25–35 mph trade wind gusts and Waiaka work zone.' });
+        } else {
+          steps.push({ icon: 'turn', text: 'Descend Hwy 190 / Waikoloa Rd to West Hawaiʻi Corridor', detail: 'Watch for afternoon westbound sun glare on Palani Rd & Hwy 19.' });
+        }
+      } else if ((isWest(origin) || isNorth(origin)) && isEast(dest)) {
+        if (isNorth(origin) && origin.id !== 'waimea') roadCoords.push(waimea);
+        roadCoords.push(saddle);
+        roadCoords.push(hilo);
+        steps.push({ icon: 'turn', text: 'Cross Island Eastbound via Daniel K. Inouye Hwy (Route 200)', detail: 'Transition from dry leeward sun to wet windward pavement near Hilo.' });
+        if (isPuna(dest.id)) {
+          roadCoords.push(keaau);
+          if (state.telemetry.hwy130Work) delayMins += 18;
+          steps.push({ icon: 'warn', text: 'Merge South onto Hwy 11 → Hwy 130 toward Lower Puna', detail: 'Hwy 130 HFN corridor & roundabout work zone; maintain safe following distance.' });
+        }
+      } else if (isEast(origin) && isSouth(dest)) {
+        if (origin.id !== 'volcano') roadCoords.push(volcano);
+        steps.push({ icon: 'turn', text: 'Follow Hwy 11 South past Volcano & HVNP into Kaʻū', detail: 'Monitor Kāwā Flats flash flood alerts & SW vog levels.' });
+      } else if (isSouth(origin) && isEast(dest)) {
+        roadCoords.push(volcano);
+        steps.push({ icon: 'turn', text: 'Follow Hwy 11 North past Volcano toward East Hawaiʻi', detail: 'Dense mist/fog possible around Mountain View & Glenwood.' });
+      } else if (isWest(origin) && isSouth(dest)) {
+        if (origin.id !== 'kailua_kona') roadCoords.push(kona);
+        steps.push({ icon: 'turn', text: 'Follow Hwy 11 South through Captain Cook to South Hawaiʻi', detail: 'Narrow coffee-belt lanes; watch for school zones & vog haze.' });
+      } else if (isEast(origin) && isEast(dest)) {
+        if (origin.id === 'orchidland' && dest.id === 'hilo') {
+          steps.push({ icon: 'straight', text: 'Merge North onto Hwy 11 (Kanoelehua Ave) into Hilo', detail: 'Stay right for Bayfront / Downtown Hilo access.' });
+        } else {
+          steps.push({ icon: 'straight', text: `Continue along ${dest.corridor} directly toward ${dest.name}`, detail: 'Watch for wet pavement & unlit shoulders.' });
+        }
+      } else {
+        steps.push({ icon: 'straight', text: `Follow ${dest.corridor} directly toward ${dest.name}`, detail: 'Maintain heightened pedestrian & cyclist awareness.' });
+      }
+
+      roadCoords.push([dest.lat, dest.lon]);
+
+      // Arrival & Safe Staging Step
+      steps.push({
+        icon: 'arrive',
+        text: `Arrive & Stage at ${dest.staging}`,
+        detail: `Nearest EMS ~${dest.ems} min • Risks: ${dest.hazards}`
+      });
+
+      // Compute cumulative polyline road distance (approx 1.24x curvature factor)
+      let rawMiles = 0;
+      for (let i = 0; i < roadCoords.length - 1; i++) {
+        rawMiles += haversineMiles(roadCoords[i][0], roadCoords[i][1], roadCoords[i + 1][0], roadCoords[i + 1][1]);
+      }
+      const roadMiles = Math.max(0.5, Number((rawMiles * 1.18).toFixed(1)));
+      const avgSpeedMph = roadMiles > 25 ? 44 : 35;
+      const minutes = Math.round((roadMiles / avgSpeedMph) * 60) + delayMins;
+      const bearing = computeBearing(origin.lat, origin.lon, dest.lat, dest.lon);
+
+      return { coords: roadCoords, miles: roadMiles, minutes, bearing, steps };
+    }
+
+    /* ============================================================================
+       4. AR STREET HUD ENGINE (LIVE CAMERA + SIMULATED 3D DIRECTIONAL CANVAS)
+       ============================================================================ */
+    let arAnimFrame = null;
+    let arTick = 0;
+
+    /**
+     * Resizes AR Canvas cleanly to match viewport DPR.
+     */
+    function resizeArCanvas() {
+      const canvas = document.getElementById('arCanvas');
+      const container = document.getElementById('arViewport');
+      if (!canvas || !container) return;
+      const rect = container.getBoundingClientRect();
+      if (rect.width === 0 || rect.height === 0) return;
+      const dpr = Math.min(window.devicePixelRatio || 1, 2);
+      canvas.width = Math.floor(rect.width * dpr);
+      canvas.height = Math.floor(rect.height * dpr);
+      const ctx = canvas.getContext('2d');
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    }
+
+    /**
+     * Draws one frame of the Augmented Reality HUD (Simulated Big Island Street + 3D Directional Chevrons).
+     */
+    function drawArFrame() {
+      arTick += 0.045;
+      const canvas = document.getElementById('arCanvas');
+      const container = document.getElementById('arViewport');
+      if (!canvas || !container || state.activeTab !== 'ar') {
+        arAnimFrame = requestAnimationFrame(drawArFrame);
+        return;
+      }
+
+      const rect = container.getBoundingClientRect();
+      const W = rect.width;
+      const H = rect.height;
+      const ctx = canvas.getContext('2d');
+      ctx.clearRect(0, 0, W, H);
+
+      const origin = getOriginObj();
+      const dest = getNodeById(state.destId);
+      const route = buildBigIslandRoute(origin, dest);
+      const targetBrg = route.bearing;
+
+      // Signed angular difference (-180 to +180) between heading and target bearing
+      let diff = ((targetBrg - state.heading + 540) % 360) - 180;
+      const horizonY = H * 0.48;
+
+      // 1. If Live Camera is OFF, render a crisp stylized Hawaiʻi Island street + volcanic ridge environment
+      if (!state.liveCamActive) {
+        // Sky gradient adapts to vog/rain telemetry
+        const skyGrad = ctx.createLinearGradient(0, 0, 0, horizonY);
+        if (state.telemetry.aqi > 90) {
+          skyGrad.addColorStop(0, '#1e293b');
+          skyGrad.addColorStop(0.65, '#475569');
+          skyGrad.addColorStop(1, '#78716c');
+        } else if (state.telemetry.rain > 6) {
+          skyGrad.addColorStop(0, '#0f172a');
+          skyGrad.addColorStop(1, '#1e3a5f');
+        } else {
+          skyGrad.addColorStop(0, '#09152b');
+          skyGrad.addColorStop(0.55, '#0f2d4a');
+          skyGrad.addColorStop(1, '#134e4a');
+        }
+        ctx.fillStyle = skyGrad;
+        ctx.fillRect(0, 0, W, horizonY);
+
+        // Parallax Volcanic Silhouette (Mauna Kea / Mauna Loa profile shifted by compass heading)
+        const panShift = ((state.heading % 360) / 360) * W;
+        ctx.fillStyle = '#0d1b2a';
+        ctx.beginPath();
+        ctx.moveTo(0, horizonY);
+        for (let x = 0; x <= W + 20; x += 20) {
+          const worldAngle = ((x + panShift) / W) * Math.PI * 2;
+          const ridge = Math.sin(worldAngle * 1.5) * 26 + Math.cos(worldAngle * 3.2) * 12 + 28;
+          ctx.lineTo(x, horizonY - Math.max(8, ridge));
+        }
+        ctx.lineTo(W, horizonY);
+        ctx.closePath();
+        ctx.fill();
+
+        // Ground / Lush Lava & Tropical Verge
+        const groundGrad = ctx.createLinearGradient(0, horizonY, 0, H);
+        groundGrad.addColorStop(0, '#0b1320');
+        groundGrad.addColorStop(1, '#111827');
+        ctx.fillStyle = groundGrad;
+        ctx.fillRect(0, horizonY, W, H - horizonY);
+
+        // Perspective Hawaiʻi Highway Asphalt Surface
+        const roadVanishX = W * 0.5 + (diff * 2.2);
+        ctx.fillStyle = '#1e293b';
+        ctx.beginPath();
+        ctx.moveTo(roadVanishX - 24, horizonY);
+        ctx.lineTo(roadVanishX + 24, horizonY);
+        ctx.lineTo(W * 0.92, H);
+        ctx.lineTo(W * 0.08, H);
+        ctx.closePath();
+        ctx.fill();
+
+        // Double Yellow Hawaiʻi Highway Centerline
+        ctx.strokeStyle = 'rgba(250, 204, 21, 0.72)';
+        ctx.lineWidth = 2.5;
+        ctx.beginPath();
+        ctx.moveTo(roadVanishX - 2, horizonY);
+        ctx.lineTo(W * 0.5 - 5, H);
+        ctx.moveTo(roadVanishX + 2, horizonY);
+        ctx.lineTo(W * 0.5 + 5, H);
+        ctx.stroke();
+
+        // White Road Edge Lines
+        ctx.strokeStyle = 'rgba(226, 232, 240, 0.35)';
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.moveTo(roadVanishX - 22, horizonY);
+        ctx.lineTo(W * 0.11, H);
+        ctx.moveTo(roadVanishX + 22, horizonY);
+        ctx.lineTo(W * 0.89, H);
+        ctx.stroke();
+
+        // Simulated Rain Streaks if Rain > 3 mm/hr
+        if (state.telemetry.rain > 3) {
+          ctx.strokeStyle = 'rgba(125, 211, 252, 0.35)';
+          ctx.lineWidth = 1.2;
+          const drops = Math.min(70, Math.floor(state.telemetry.rain * 4));
+          for (let i = 0; i < drops; i++) {
+            const rx = ((i * 97 + arTick * 240) % W);
+            const ry = ((i * 53 + arTick * 420) % H);
+            ctx.beginPath();
+            ctx.moveTo(rx, ry);
+            ctx.lineTo(rx - 4, ry + 16);
+            ctx.stroke();
+          }
+        }
+      }
+
+      // 2. AUGMENTED REALITY 3D DIRECTIONAL CHEVRON PATH (Projected onto street plane)
+      const clampedDiff = Math.max(-55, Math.min(55, diff));
+      const pathTargetX = W * 0.5 + (clampedDiff / 55) * (W * 0.36);
+
+      for (let i = 0; i < 5; i++) {
+        // Animated forward pulse from near viewer toward horizon
+        const progress = ((i / 5) + (arTick * 0.18)) % 1;
+        const y = H * 0.86 - progress * (H * 0.34);
+        const scale = 1.05 - progress * 0.68;
+        const x = W * 0.5 + (pathTargetX - W * 0.5) * (progress * 1.15);
+        const alpha = Math.sin(progress * Math.PI) * 0.92;
+
+        ctx.save();
+        ctx.translate(x, y);
+        ctx.scale(scale, scale * 0.52);
+
+        // Glowing Teal AR Chevron
+        ctx.strokeStyle = Math.abs(diff) < 28 ? `rgba(20, 184, 166, ${alpha})` : `rgba(249, 115, 22, ${alpha})`;
+        ctx.lineWidth = 8;
+        ctx.lineCap = 'round';
+        ctx.lineJoin = 'round';
+        ctx.shadowColor = Math.abs(diff) < 28 ? '#14b8a6' : '#f97316';
+        ctx.shadowBlur = 16;
+
+        ctx.beginPath();
+        ctx.moveTo(-46, 20);
+        ctx.lineTo(0, -24);
+        ctx.lineTo(46, 20);
+        ctx.stroke();
+        ctx.restore();
+      }
+
+      // 3. Tactical AR Horizon Grid & Center Reticle
+      ctx.strokeStyle = 'rgba(20, 184, 166, 0.28)';
+      ctx.lineWidth = 1;
+      ctx.setLineDash([6, 6]);
+      ctx.beginPath();
+      ctx.moveTo(16, horizonY);
+      ctx.lineTo(W - 16, horizonY);
+      ctx.stroke();
+      ctx.setLineDash([]);
+
+      // Reticle Brackets at center
+      const cx = W * 0.5;
+      const cy = horizonY;
+      ctx.strokeStyle = 'rgba(56, 189, 248, 0.55)';
+      ctx.lineWidth = 1.5;
+      ctx.beginPath();
+      ctx.arc(cx, cy, 18, -0.4, 0.4);
+      ctx.stroke();
+      ctx.beginPath();
+      ctx.arc(cx, cy, 18, Math.PI - 0.4, Math.PI + 0.4);
+      ctx.stroke();
+
+      // 4. Off-Screen Turn Guidance Indicator if Target is > 35° off center
+      if (Math.abs(diff) > 32) {
+        const isRight = diff > 0;
+        const indX = isRight ? W - 44 : 44;
+        const indY = horizonY;
+        ctx.fillStyle = 'rgba(249, 115, 22, 0.9)';
+        ctx.beginPath();
+        ctx.arc(indX, indY, 20, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.fillStyle = '#090d16';
+        ctx.font = '800 18px Inter, sans-serif';
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.fillText(isRight ? '→' : '←', indX, indY + 1);
+      }
+
+      // 5. Update DOM Floating AR Waypoint Cards
+      updateArWaypointOverlays(W, H, horizonY, origin);
+
+      arAnimFrame = requestAnimationFrame(drawArFrame);
+    }
+
+    /**
+     * Positions interactive floating AR POI badges inside the AR field of view (FOV = 78°).
+     */
+    function updateArWaypointOverlays(W, H, horizonY, origin) {
+      const layer = document.getElementById('arPoiLayer');
+      if (!layer) return;
+
+      const ranked = getRankedNodes();
+      const fov = 84; // Horizontal FOV degrees
+
+      // Select top relevant nodes + current destination to prevent clutter
+      const candidates = ranked.filter(n => n.id !== origin.id).slice(0, 8);
+      const destNode = ranked.find(n => n.id === state.destId);
+      if (destNode && !candidates.some(c => c.id === destNode.id) && destNode.id !== origin.id) {
+        candidates.unshift(destNode);
+      }
+
+      let html = '';
+      candidates.forEach((node, idx) => {
+        const brg = computeBearing(origin.lat, origin.lon, node.lat, node.lon);
+        const dist = haversineMiles(origin.lat, origin.lon, node.lat, node.lon);
+        const diff = ((brg - state.heading + 540) % 360) - 180;
+
+        if (Math.abs(diff) <= fov / 2) {
+          const xPct = 50 + (diff / (fov / 2)) * 44;
+          const isTarget = node.id === state.destId;
+          // Stagger vertically so cards don't overlap harshly
+          const yPx = Math.max(108, Math.min(horizonY - 26, horizonY - 38 - (idx % 3) * 44));
+          const borderCol = isTarget ? 'border-teal-400 bg-slate-950/90 shadow-teal-500/30' : 'border-slate-600/80 bg-slate-950/75';
+          const badgeCol = node.weatherTier === 'GREEN' ? 'text-emerald-400' : node.weatherTier === 'AMBER' ? 'text-amber-400' : 'text-rose-400';
+
+          html += `
+            <button onclick="selectDestination('${node.id}')" style="left:${xPct}%; top:${yPx}px; transform:translate(-50%,-50%);"
+              class="pointer-events-auto absolute px-2.5 py-1.5 rounded-2xl border ${borderCol} backdrop-blur-md shadow-lg text-left transition hover:scale-105 max-w-[155px]">
+              <div class="flex items-center justify-between gap-2">
+                <span class="text-[10px] font-extrabold text-white truncate">${node.name.split(' (')[0]}</span>
+                <span class="text-[10px] font-black ${badgeCol}">${node.liveNops}</span>
+              </div>
+              <div class="flex items-center justify-between gap-1 text-[9px] text-slate-300 mt-0.5">
+                <span>${dist.toFixed(1)} mi • ${cardinalLabel(brg)}</span>
+                ${isTarget ? '<span class="text-teal-300 font-bold">LOCKED</span>' : '<span class="text-slate-400">Tap</span>'}
+              </div>
+            </button>
+          `;
+        }
+      });
+
+      layer.innerHTML = html;
+    }
+
+    /**
+     * Enables real Android/Device rear camera behind the AR overlay canvas.
+     */
+    async function toggleLiveCamera() {
+      const video = document.getElementById('arVideo');
+      const btnLabel = document.getElementById('camBtnLabel');
+      const camText = document.getElementById('arCamText');
+      const camDot = document.getElementById('arCamDot');
+
+      if (state.liveCamActive) {
+        if (state.mediaStream) {
+          state.mediaStream.getTracks().forEach(t => t.stop());
+          state.mediaStream = null;
+        }
+        video.srcObject = null;
+        video.classList.add('hidden');
+        state.liveCamActive = false;
+        btnLabel.textContent = 'Live Cam';
+        camText.textContent = 'AR Sim Street';
+        camDot.className = 'w-2 h-2 rounded-full bg-sky-400';
+        showToast('Switched to Simulated Big Island AR Street HUD.', 'info');
+        return;
+      }
+
+      if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+        showToast('Camera API unavailable in this browser. Staying in AR Sim Street mode.', 'warn');
+        return;
+      }
+
+      try {
+        const stream = await navigator.mediaDevices.getUserMedia({
+          video: { facingMode: { ideal: 'environment' } },
+          audio: false
+        });
+        state.mediaStream = stream;
+        video.srcObject = stream;
+        video.classList.remove('hidden');
+        state.liveCamActive = true;
+        btnLabel.textContent = 'Stop Cam';
+        camText.textContent = 'Live AR Camera';
+        camDot.className = 'w-2 h-2 rounded-full bg-emerald-400 animate-pulse';
+        showToast('Rear AR Camera active! Directional chevrons overlaid live.', 'success');
+      } catch (err) {
+        showToast('Camera permission denied or unavailable; using AR Sim Street mode.', 'warn');
+      }
+    }
+
+    /**
+     * Requests real Android GPS & Compass/DeviceOrientation sensors.
+     */
+    function requestAndroidSensors() {
+      // 1. Geolocation
+      if (navigator.geolocation) {
+        navigator.geolocation.getCurrentPosition(
+          pos => {
+            const { latitude, longitude } = pos.coords;
+            // Verify user is roughly near Hawaiʻi Island; otherwise inform & keep Big Island coords optional
+            const distToBI = haversineMiles(latitude, longitude, 19.6, -155.5);
+            if (distToBI < 120) {
+              state.userCoords = { lat: latitude, lon: longitude, isLiveGps: true };
+              document.getElementById('headerLocationSub').textContent = `Live GPS: ${latitude.toFixed(4)}, ${longitude.toFixed(4)} • Big Island`;
+              showToast('Locked to live Hawaiʻi Island GPS coordinates!', 'success');
+              refreshAllViews();
+            } else {
+              showToast('GPS detected outside Hawaiʻi Island — keeping Big Island Orchidland simulation lock.', 'info');
+            }
+          },
+          () => showToast('GPS unavailable or blocked — using selected Big Island field origin.', 'warn'),
+          { enableHighAccuracy: true, timeout: 6000 }
+        );
+      } else {
+        showToast('Geolocation not supported; using manual Big Island origin.', 'warn');
+      }
+
+      // 2. Compass Orientation (Android Chrome / iOS Safari)
+      try {
+        if (typeof DeviceOrientationEvent !== 'undefined' && typeof DeviceOrientationEvent.requestPermission === 'function') {
+          DeviceOrientationEvent.requestPermission().then(res => {
+            if (res === 'granted') bindCompassListener();
+          }).catch(() => {});
+        } else if (typeof window.DeviceOrientationEvent !== 'undefined') {
+          bindCompassListener();
+        }
+      } catch (e) {
+        // Silent fallback to touch/mouse drag panning
+      }
+    }
+
+    function bindCompassListener() {
+      window.addEventListener('deviceorientationabsolute', handleOrientation, true);
+      window.addEventListener('deviceorientation', handleOrientation, true);
+    }
+
+    function handleOrientation(e) {
+      let compass = null;
+      if (typeof e.webkitCompassHeading === 'number') {
+        compass = e.webkitCompassHeading;
+      } else if (typeof e.alpha === 'number' && e.alpha !== null) {
+        compass = (360 - e.alpha) % 360;
+      }
+      if (compass !== null && !state.isDraggingAr) {
+        state.heading = Math.round(compass);
+        updateHeadingReadout();
+      }
+    }
+
+    function alignHeadingToTarget() {
+      const origin = getOriginObj();
+      const dest = getNodeById(state.destId);
+      state.heading = Math.round(computeBearing(origin.lat, origin.lon, dest.lat, dest.lon));
+      updateHeadingReadout();
+      showToast(`AR compass aligned to ${dest.name.split(' (')[0]} (${state.heading}°).`, 'info');
+    }
+
+    function updateHeadingReadout() {
+      const origin = getOriginObj();
+      const dest = getNodeById(state.destId);
+      const brg = Math.round(computeBearing(origin.lat, origin.lon, dest.lat, dest.lon));
+      document.getElementById('arHeadingVal').textContent = `${String(Math.round(state.heading)).padStart(3, '0')}° ${cardinalLabel(state.heading)}`;
+      document.getElementById('arTargetBrgVal').textContent = `${String(brg).padStart(3, '0')}°`;
+    }
+
+    /* ============================================================================
+       5. LEAFLET STREET MAP & DIRECTIONAL AID
+       ============================================================================ */
+    function initLeafletMap() {
+      if (map || typeof L === 'undefined') return;
+      try {
+        map = L.map('bigIslandMap', { zoomControl: true }).setView([19.62, -155.48], 9);
+
+        // Clean high-contrast street tiles (CartoDB Voyager) with OSM fallback
+        L.tileLayer('https://{s}.basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}{r}.png', {
+          attribution: '&copy; OpenStreetMap &copy; CARTO | Big Island CIMOP',
+          maxZoom: 19
+        }).addTo(map);
+
+        mapLayers.nodes = L.layerGroup().addTo(map);
+        mapLayers.hazards = L.layerGroup().addTo(map);
+        mapLayers.vog = L.layerGroup().addTo(map);
+        mapLayers.transit = L.layerGroup().addTo(map);
+        mapLayers.route = L.layerGroup().addTo(map);
+
+        renderMapOverlays();
+      } catch (err) {
+        showToast('Map renderer initialized in limited mode.', 'warn');
+      }
+    }
+
+    function renderMapOverlays() {
+      if (!map) return;
+
+      // 1. Clear existing layers
+      Object.values(mapLayers).forEach(lg => lg && lg.clearLayers());
+
+      // 2. Render 25 CIMOP Opportunity Nodes
+      if (state.mapLayersVisible.nodes) {
+        getRankedNodes().forEach(node => {
+          const isDest = node.id === state.destId;
+          const isOrig = node.id === state.originId;
+          const color = node.liveNops >= 80 ? '#34d399' : node.liveNops >= 65 ? '#38bdf8' : '#fbbf24';
+          const marker = L.circleMarker([node.lat, node.lon], {
+            radius: isDest || isOrig ? 10 : 7,
+            fillColor: isDest ? '#14b8a6' : color,
+            color: isDest ? '#ffffff' : '#090d16',
+            weight: isDest ? 3 : 2,
+            fillOpacity: 0.92
+          });
+
+          marker.bindPopup(`
+            <div style="min-width:190px;">
+              <div style="font-weight:800;font-size:13px;color:#fff;">${node.name}</div>
+              <div style="font-size:11px;color:#94a3b8;margin-bottom:6px;">${node.sector} Hawaiʻi • ${node.tier} • Live NOPS: <b style="color:${color}">${node.liveNops}</b></div>
+              <div style="font-size:11px;color:#cbd5e1;margin-bottom:4px;"><b>Stage:</b> ${node.staging}</div>
+              <div style="font-size:10px;color:#fcd34d;margin-bottom:8px;"><b>Risks:</b> ${node.hazards}</div>
+              <div style="display:flex;gap:6px;">
+                <button onclick="selectDestination('${node.id}'); switchTab('ar');" style="flex:1;background:#14b8a6;color:#090d16;font-weight:800;border:none;border-radius:8px;padding:5px 8px;font-size:11px;cursor:pointer;">AR Navigate</button>
+                <button onclick="selectDestination('${node.id}'); preparePostForTarget();" style="flex:1;background:#334155;color:#fff;font-weight:700;border:none;border-radius:8px;padding:5px 8px;font-size:11px;cursor:pointer;">Social Post</button>
+              </div>
+            </div>
+          `);
+          marker.addTo(mapLayers.nodes);
+        });
+      }
+
+      // 3. Vision Zero HFN & Active Construction Corridors
+      if (state.mapLayersVisible.hazards) {
+        HAZARD_CORRIDORS.forEach(hz => {
+          const line = L.polyline(hz.coords, {
+            color: hz.type === 'construction' ? '#f97316' : '#f43f5e',
+            weight: 4,
+            dashArray: '8, 6',
+            opacity: 0.85
+          });
+          line.bindPopup(`<div style="font-size:11px;"><b style="color:#fb7185;">⚠ Road Safety / Work Zone</b><br/>${hz.name}</div>`);
+          line.addTo(mapLayers.hazards);
+        });
+      }
+
+      // 4. Vog Dispersion Plume (Shifts between NE Trade SW plume and Kona Wind NE plume)
+      if (state.mapLayersVisible.vog) {
+        const plumeCoords = state.telemetry.konaWind
+          ? [[19.406, -155.283], [19.56, -155.12], [19.74, -155.02], [19.52, -154.88], [19.38, -155.15]]
+          : [[19.406, -155.283], [19.12, -155.55], [19.06, -155.82], [19.65, -156.06], [19.55, -155.70]];
+        const vogOpacity = Math.min(0.45, Math.max(0.12, state.telemetry.aqi / 280));
+        L.polygon(plumeCoords, {
+          color: '#f59e0b',
+          weight: 1.5,
+          fillColor: '#f59e0b',
+          fillOpacity: vogOpacity
+        }).bindPopup(`<div style="font-size:11px;"><b style="color:#fbbf24;">Volcanic Vog Plume (${state.telemetry.konaWind ? 'Kona Wind NE' : 'Trade Wind SW/Kona'})</b><br/>Baseline AQI: ${state.telemetry.aqi}</div>`)
+          .addTo(mapLayers.vog);
+      }
+
+      // 5. Hele-On Transit & Safe Staging Hubs
+      if (state.mapLayersVisible.transit) {
+        HELE_ON_HUBS.forEach(hub => {
+          L.circleMarker([hub.lat, hub.lon], {
+            radius: 5,
+            fillColor: '#38bdf8',
+            color: '#ffffff',
+            weight: 1.5,
+            fillOpacity: 1
+          }).bindPopup(`<div style="font-size:11px;"><b style="color:#38bdf8;">🚌 ${hub.name}</b><br/>${hub.routes}</div>`)
+            .addTo(mapLayers.transit);
+        });
+      }
+
+      // 6. Active Directional Route Polyline
+      const origin = getOriginObj();
+      const dest = getNodeById(state.destId);
+      const route = buildBigIslandRoute(origin, dest);
+
+      if (route.coords.length > 1) {
+        L.polyline(route.coords, {
+          color: '#14b8a6',
+          weight: 5,
+          opacity: 0.92
+        }).addTo(mapLayers.route);
+      }
+    }
+
+    function toggleMapLayer(key) {
+      state.mapLayersVisible[key] = !state.mapLayersVisible[key];
+      const btn = document.getElementById(`layer-${key}`);
+      if (btn) {
+        btn.classList.toggle('opacity-40', !state.mapLayersVisible[key]);
+      }
+      renderMapOverlays();
+    }
+
+    function fitRouteBounds() {
+      if (!map) return;
+      const origin = getOriginObj();
+      const dest = getNodeById(state.destId);
+      const route = buildBigIslandRoute(origin, dest);
+      if (route.coords.length > 1) {
+        map.fitBounds(L.latLngBounds(route.coords), { padding: [45, 45] });
+      } else {
+        map.setView([dest.lat, dest.lon], 13);
+      }
+    }
+
+    function launchArFromMap() {
+      alignHeadingToTarget();
+      switchTab('ar');
+    }
+
+    /* ============================================================================
+       6. AR SNAPSHOT & SOCIAL MEDIA POST-READY STUDIO
+       ============================================================================ */
+
+    /**
+     * Captures the live AR view (video + canvas overlay) and opens Social Studio.
+     */
+    function captureArToSocial() {
+      const arCanvas = document.getElementById('arCanvas');
+      const arVideo = document.getElementById('arVideo');
+      const snapCanvas = document.createElement('canvas');
+      snapCanvas.width = 720;
+      snapCanvas.height = 960;
+      const sctx = snapCanvas.getContext('2d');
+
+      // Draw video frame if active, else draw dark backdrop + AR canvas
+      sctx.fillStyle = '#090d16';
+      sctx.fillRect(0, 0, snapCanvas.width, snapCanvas.height);
+
+      if (state.liveCamActive && arVideo.readyState >= 2) {
+        sctx.drawImage(arVideo, 0, 0, snapCanvas.width, snapCanvas.height);
+      }
+      if (arCanvas && arCanvas.width > 0) {
+        sctx.drawImage(arCanvas, 0, 0, snapCanvas.width, snapCanvas.height);
+      }
+
+      state.social.capturedImage = snapCanvas;
+      preparePostForTarget();
+      showToast('AR Street Snapshot infused into Social Post Studio!', 'success');
+    }
+
+    function preparePostForTarget() {
+      const dest = evaluateNode(getNodeById(state.destId));
+      const shortName = dest.name.split(' (')[0];
+      const missionHeadline = state.mission === 'commerce'
+        ? `LIVE AT ${shortName.toUpperCase()}!`
+        : state.mission === 'outreach'
+          ? `COMMUNITY POP-UP: ${shortName.toUpperCase()}`
+          : `BIG ISLAND SAFETY & ROUTE BRIEF`;
+
+      document.getElementById('socialHeadlineInput').value = missionHeadline;
+      document.getElementById('socialSubInput').value = `${dest.staging} • ${dest.sector} Hawaiʻi`;
+
+      generateSocialCopy();
+      switchTab('social');
+      setTimeout(renderSocialCanvas, 60);
+    }
+
+    function setSocialRatio(ratio) {
+      state.social.ratio = ratio;
+      document.querySelectorAll('.ratio-btn').forEach(btn => {
+        const active = btn.dataset.ratio === ratio;
+        btn.className = active
+          ? 'ratio-btn px-2 py-1 rounded-lg text-[10px] font-bold bg-teal-500 text-slate-950'
+          : 'ratio-btn px-2 py-1 rounded-lg text-[10px] font-bold text-slate-400 hover:text-white';
+      });
+      renderSocialCanvas();
+    }
+
+    function setSocialPlatform(plat) {
+      state.social.platform = plat;
+      document.querySelectorAll('.plat-btn').forEach(btn => {
+        const active = btn.dataset.plat === plat;
+        btn.className = active
+          ? 'plat-btn px-2.5 py-1 rounded-lg text-[10px] font-bold bg-gradient-to-r from-teal-400 to-sky-500 text-slate-950'
+          : 'plat-btn px-2.5 py-1 rounded-lg text-[10px] font-bold text-slate-400 hover:text-white';
+      });
+      generateSocialCopy();
+    }
+
+    /**
+     * Generates platform-optimized, culturally respectful Hawaiʻi Island social copy.
+     */
+    function generateSocialCopy() {
+      const origin = getOriginObj();
+      const dest = evaluateNode(getNodeById(state.destId));
+      const route = buildBigIslandRoute(origin, dest);
+      const shortName = dest.name.split(' (')[0];
+      const plat = state.social.platform;
+
+      const weatherNote = dest.weatherTier === 'GREEN'
+        ? `Clear island conditions (Weather Index ${dest.W}) — great window to connect outdoors!`
+        : `Weather heads-up (${dest.weatherTier} • AQI ${Math.round(dest.localAqi)}): bring hydration/rain gear & stay alert.`;
+
+      const roadNote = state.telemetry.hwy130Work && (dest.corridor.includes('130') || origin.corridor.includes('130'))
+        ? `🚗 Traffic tip: Allow extra time along Hwy 130 near the Orchidland/Makuʻu roundabout work zones.`
+        : `🗺️ Route aid: Easy access via ${dest.corridor} (${route.miles} mi / ~${route.minutes} min).`;
+
+      let caption = '';
+
+      if (plat === 'instagram') {
+        caption = `🌺 Aloha ${shortName}! We are active on the ground today at ${dest.staging}!\n\n` +
+          `📍 Location: ${dest.name}\n` +
+          `⏰ Peak Window: ${dest.peak}\n` +
+          `🌤️ Conditions: ${weatherNote}\n` +
+          `${roadNote}\n\n` +
+          `Come say aloha, grab local updates, and travel safely across Hawaiʻi Island. Mālama kekahi i kekahi! 🤙\n\n` +
+          `${dest.tags} #HawaiiIsland #MalamaHawaii #BigIslandLocal #CIMOP`;
+      } else if (plat === 'tiktok') {
+        caption = `POV: Navigating ${shortName} on Hawaiʻi Island with live AR street guidance 🌋📍\n\n` +
+          `Catch us at ${dest.staging} (${dest.peak})! ${roadNote}\n` +
+          `Drop a 🤙 if you're on the ${dest.sector} Side today!\n\n` +
+          `${dest.tags} #BigIslandTikTok #HawaiiLife #ARNavigation #ExploreHawaii`;
+      } else if (plat === 'facebook') {
+        caption = `Aloha Big Island ohana! 🌴\n\n` +
+          `Our team is staging at ${dest.staging} serving the ${shortName} & ${dest.sector} Hawaiʻi community (${dest.peak}).\n\n` +
+          `• Live Conditions: ${weatherNote}\n` +
+          `• Parking & Safety: Please use designated lot parking and signalized crosswalks. ${roadNote}\n` +
+          `• Hazards to watch: ${dest.hazards}.\n\n` +
+          `Feel free to share with neighbors in ${dest.sector} Hawaiʻi! Mahalo nui loa.\n\n` +
+          `${dest.tags} #BigIslandCommunity #HawaiiCounty`;
+      } else {
+        // X / Concise Civic Alert
+        caption = `📍 ${shortName} Live Field Update (${dest.weatherTier} | NOPS ${dest.liveNops}): Staging at ${dest.staging}. ${roadNote} Watch: ${dest.hazards}. ${dest.tags} #BigIsland`;
+      }
+
+      document.getElementById('socialCaptionBox').value = caption;
+      updateCharCount();
+    }
+
+    function updateCharCount() {
+      const len = document.getElementById('socialCaptionBox').value.length;
+      document.getElementById('socialCharCount').textContent = `${len} chars`;
+    }
+
+    /**
+     * Renders high-resolution, ready-to-post PNG visual on the Social Studio canvas.
+     */
+    function renderSocialCanvas() {
+      const canvas = document.getElementById('socialCanvas');
+      if (!canvas) return;
+
+      const dims = state.social.ratio === '9:16' ? { w: 540, h: 960 }
+        : state.social.ratio === '4:5' ? { w: 540, h: 675 }
+        : { w: 600, h: 600 };
+
+      canvas.width = dims.w;
+      canvas.height = dims.h;
+      const ctx = canvas.getContext('2d');
+      const W = dims.w;
+      const H = dims.h;
+
+      const dest = evaluateNode(getNodeById(state.destId));
+      const origin = getOriginObj();
+      const route = buildBigIslandRoute(origin, dest);
+      const theme = document.getElementById('socialThemeSelect').value;
+      const headline = document.getElementById('socialHeadlineInput').value || dest.name;
+      const subline = document.getElementById('socialSubInput').value || dest.staging;
+
+      // 1. Background Layer (AR Snapshot OR Stylized Gradient)
+      if (state.social.capturedImage && theme === 'ar') {
+        // Cover-fit captured AR canvas
+        ctx.drawImage(state.social.capturedImage, 0, 0, W, H);
+        const shade = ctx.createLinearGradient(0, 0, 0, H);
+        shade.addColorStop(0, 'rgba(9,13,22,0.55)');
+        shade.addColorStop(0.45, 'rgba(9,13,22,0.12)');
+        shade.addColorStop(1, 'rgba(9,13,22,0.92)');
+        ctx.fillStyle = shade;
+        ctx.fillRect(0, 0, W, H);
+      } else {
+        const bg = ctx.createLinearGradient(0, 0, W, H);
+        if (theme === 'sunset') {
+          bg.addColorStop(0, '#0f172a');
+          bg.addColorStop(0.45, '#9a3412');
+          bg.addColorStop(1, '#f59e0b');
+        } else if (theme === 'alert') {
+          bg.addColorStop(0, '#1e1b4b');
+          bg.addColorStop(0.55, '#881337');
+          bg.addColorStop(1, '#090d16');
+        } else if (theme === 'commerce') {
+          bg.addColorStop(0, '#064e3b');
+          bg.addColorStop(0.5, '#0f766e');
+          bg.addColorStop(1, '#0c4a6e');
+        } else {
+          bg.addColorStop(0, '#090d16');
+          bg.addColorStop(0.5, '#0f2942');
+          bg.addColorStop(1, '#115e59');
+        }
+        ctx.fillStyle = bg;
+        ctx.fillRect(0, 0, W, H);
+
+        // Decorative AR Grid & Volcanic Silhouette
+        ctx.strokeStyle = 'rgba(255,255,255,0.08)';
+        ctx.lineWidth = 1;
+        for (let x = 0; x < W; x += 45) {
+          ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, H); ctx.stroke();
+        }
+        for (let y = 0; y < H; y += 45) {
+          ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(W, y); ctx.stroke();
+        }
+        // Stylized Mauna Kea curve
+        ctx.fillStyle = 'rgba(9,13,22,0.45)';
+        ctx.beginPath();
+        ctx.moveTo(0, H * 0.62);
+        ctx.quadraticCurveTo(W * 0.35, H * 0.42, W * 0.65, H * 0.56);
+        ctx.quadraticCurveTo(W * 0.85, H * 0.48, W, H * 0.58);
+        ctx.lineTo(W, H);
+        ctx.lineTo(0, H);
+        ctx.closePath();
+        ctx.fill();
+      }
+
+      // 2. Top Branded AR Pill
+      ctx.fillStyle = 'rgba(9, 13, 22, 0.78)';
+      roundRect(ctx, 28, 28, W - 56, 54, 18);
+      ctx.fill();
+      ctx.strokeStyle = 'rgba(20, 184, 166, 0.6)';
+      ctx.lineWidth = 2;
+      ctx.stroke();
+
+      ctx.fillStyle = '#2dd4bf';
+      ctx.font = '800 16px Inter, sans-serif';
+      ctx.fillText('HAWAIʻI ISLAND • CIMOP AR LIVE', 48, 60);
+
+      // Tier Pill on right
+      const tierCol = dest.weatherTier === 'GREEN' ? '#34d399' : dest.weatherTier === 'AMBER' ? '#fbbf24' : '#fb7185';
+      ctx.fillStyle = tierCol;
+      ctx.font = '800 15px Inter, sans-serif';
+      ctx.textAlign = 'right';
+      ctx.fillText(`${dest.weatherTier} • ${dest.liveNops}`, W - 48, 60);
+      ctx.textAlign = 'left';
+
+      // 3. Center AR Directional Compass Badge
+      const cy = H * 0.42;
+      ctx.strokeStyle = 'rgba(45, 212, 191, 0.75)';
+      ctx.lineWidth = 3;
+      ctx.beginPath();
+      ctx.arc(W / 2, cy, 48, 0, Math.PI * 2);
+      ctx.stroke();
+
+      ctx.fillStyle = 'rgba(9, 13, 22, 0.72)';
+      ctx.beginPath();
+      ctx.arc(W / 2, cy, 42, 0, Math.PI * 2);
+      ctx.fill();
+
+      ctx.fillStyle = '#ffffff';
+      ctx.font = '800 22px Inter, sans-serif';
+      ctx.textAlign = 'center';
+      ctx.fillText(`${cardinalLabel(route.bearing)}`, W / 2, cy - 2);
+      ctx.fillStyle = '#38bdf8';
+      ctx.font = '700 13px Inter, sans-serif';
+      ctx.fillText(`${route.miles} mi`, W / 2, cy + 20);
+      ctx.textAlign = 'left';
+
+      // 4. Bottom Information Card (Post-Ready Typography)
+      const cardH = 225;
+      const cardY = H - cardH - 28;
+      ctx.fillStyle = 'rgba(9, 13, 22, 0.88)';
+      roundRect(ctx, 28, cardY, W - 56, cardH, 24);
+      ctx.fill();
+      ctx.strokeStyle = 'rgba(148, 163, 184, 0.35)';
+      ctx.lineWidth = 1.5;
+      ctx.stroke();
+
+      // Headline
+      ctx.fillStyle = '#ffffff';
+      ctx.font = '800 26px Inter, sans-serif';
+      wrapCanvasText(ctx, headline, 50, cardY + 46, W - 100, 32, 2);
+
+      // Subline / Staging
+      ctx.fillStyle = '#2dd4bf';
+      ctx.font = '700 15px Inter, sans-serif';
+      wrapCanvasText(ctx, `📍 ${subline}`, 50, cardY + 114, W - 100, 20, 2);
+
+      // Telemetry Footer Pills inside Card
+      ctx.fillStyle = 'rgba(30, 41, 59, 0.9)';
+      roundRect(ctx, 50, cardY + 158, W - 100, 44, 12);
+      ctx.fill();
+
+      ctx.fillStyle = '#e2e8f0';
+      ctx.font = '600 13px Inter, sans-serif';
+      ctx.fillText(`Peak: ${dest.peak.slice(0, 36)}`, 64, cardY + 185);
+    }
+
+    function roundRect(ctx, x, y, w, h, r) {
+      ctx.beginPath();
+      ctx.moveTo(x + r, y);
+      ctx.lineTo(x + w - r, y);
+      ctx.quadraticCurveTo(x + w, y, x + w, y + r);
+      ctx.lineTo(x + w, y + h - r);
+      ctx.quadraticCurveTo(x + w, y + h, x + w - r, y + h);
+      ctx.lineTo(x + r, y + h);
+      ctx.quadraticCurveTo(x, y + h, x, y + h - r);
+      ctx.lineTo(x, y + r);
+      ctx.quadraticCurveTo(x, y, x + r, y);
+      ctx.closePath();
+    }
+
+    function wrapCanvasText(ctx, text, x, y, maxW, lineH, maxLines) {
+      const words = text.split(' ');
+      let line = '';
+      let linesDrawn = 0;
+      for (let i = 0; i < words.length; i++) {
+        const test = line + words[i] + ' ';
+        if (ctx.measureText(test).width > maxW && i > 0) {
+          ctx.fillText(line.trim(), x, y + linesDrawn * lineH);
+          line = words[i] + ' ';
+          linesDrawn++;
+          if (linesDrawn >= maxLines - 1) break;
+        } else {
+          line = test;
+        }
+      }
+      if (linesDrawn < maxLines) {
+        ctx.fillText(line.trim(), x, y + linesDrawn * lineH);
+      }
+    }
+
+    /**
+     * Copies Social Caption reliably inside iframes using document.execCommand('copy').
+     */
+    function copySocialCaption() {
+      const box = document.getElementById('socialCaptionBox');
+      if (!box) return;
+      try {
+        const temp = document.createElement('textarea');
+        temp.value = box.value;
+        temp.setAttribute('readonly', '');
+        temp.style.position = 'fixed';
+        temp.style.opacity = '0';
+        document.body.appendChild(temp);
+        temp.select();
+        temp.setSelectionRange(0, 99999);
+        const ok = document.execCommand('copy');
+        document.body.removeChild(temp);
+        if (ok) showToast('Caption & Hawaiʻi hashtags copied to clipboard!', 'success');
+        else showToast('Select caption text manually to copy.', 'warn');
+      } catch (e) {
+        showToast('Clipboard copy blocked; please select and copy text.', 'warn');
+      }
+    }
+
+    /**
+     * Downloads the rendered Social Studio PNG image.
+     */
+    function downloadSocialImage() {
+      const canvas = document.getElementById('socialCanvas');
+      if (!canvas) return;
+      try {
+        const link = document.createElement('a');
+        link.download = `CIMOP_BigIsland_${state.destId}_${state.social.ratio.replace(':', 'x')}.png`;
+        link.href = canvas.toDataURL('image/png');
+        document.body.appendChild(link);
+        link.click();
+        document.body.removeChild(link);
+        showToast('Ready-to-post PNG saved to device!', 'success');
+      } catch (e) {
+        showToast('Image download blocked by sandbox.', 'warn');
+      }
+    }
+
+    /**
+     * Triggers Android Web Share API if supported.
+     */
+    async function shareNativeAndroid() {
+      const text = document.getElementById('socialCaptionBox').value;
+      if (navigator.share) {
+        try {
+          await navigator.share({
+            title: 'Big Island CIMOP Field Post',
+            text
+          });
+          showToast('Shared via Android Share Sheet!', 'success');
+        } catch (e) {
+          showToast('Share canceled.', 'info');
+        }
+      } else {
+        copySocialCaption();
+        showToast('Android Share Sheet requires mobile Chrome/HTTPS — caption copied instead!', 'info');
+      }
+    }
+
+    /* ============================================================================
+       7. UI SYNCHRONIZATION, TAB ROUTING & INTERACTION HANDLERS
+       ============================================================================ */
+    function getNodeById(id) {
+      return BIG_ISLAND_NODES.find(n => n.id === id) || BIG_ISLAND_NODES[0];
+    }
+
+    function getOriginObj() {
+      const base = getNodeById(state.originId);
+      if (state.userCoords.isLiveGps) {
+        return { ...base, lat: state.userCoords.lat, lon: state.userCoords.lon, name: 'Live GPS Position' };
+      }
+      return base;
+    }
+
+    function selectDestination(id) {
+      state.destId = id;
+      document.getElementById('destSelect').value = id;
+      alignHeadingToTarget();
+      refreshAllViews();
+    }
+
+    function switchTab(tab) {
+      state.activeTab = tab;
+
+      // Toggle panels
+      document.querySelectorAll('.tab-panel').forEach(p => {
+        p.classList.add('hidden');
+        p.classList.remove('flex');
+      });
+      const activePanel = document.getElementById(`panel-${tab}`);
+      if (activePanel) {
+        activePanel.classList.remove('hidden');
+        activePanel.classList.add('flex');
+      }
+
+      // Update Desktop Tab styling
+      document.querySelectorAll('.tab-btn').forEach(btn => {
+        const isOn = btn.dataset.tab === tab;
+        btn.className = isOn
+          ? 'tab-btn flex items-center justify-center gap-2 py-2.5 px-3 rounded-xl text-xs font-bold transition bg-teal-500 text-slate-950 shadow-md'
+          : 'tab-btn flex items-center justify-center gap-2 py-2.5 px-3 rounded-xl text-xs font-bold transition text-slate-400 hover:text-white hover:bg-slate-800/70';
+      });
+
+      // Update Mobile Bottom Nav styling
+      document.querySelectorAll('.mtab-btn').forEach(btn => {
+        const isOn = btn.dataset.mtab === tab;
+        btn.className = isOn
+          ? 'mtab-btn flex flex-col items-center justify-center py-1.5 rounded-2xl text-teal-400 bg-teal-500/10'
+          : 'mtab-btn flex flex-col items-center justify-center py-1.5 rounded-2xl text-slate-400';
+      });
+
+      if (tab === 'map') {
+        initLeafletMap();
+        setTimeout(() => {
+          if (map) {
+            map.invalidateSize();
+            renderMapOverlays();
+            fitRouteBounds();
+          }
+        }, 120);
+      } else if (tab === 'ar') {
+        setTimeout(resizeArCanvas, 60);
+      } else if (tab === 'social') {
+        if (!document.getElementById('socialCaptionBox').value) {
+          preparePostForTarget();
+        } else {
+          setTimeout(renderSocialCanvas, 60);
+        }
+      }
+    }
+
+    function setSectorFilter(sector) {
+      state.sectorFilter = sector;
+      document.querySelectorAll('.sector-btn').forEach(btn => {
+        const isOn = btn.dataset.sector === sector;
+        btn.className = isOn
+          ? 'sector-btn px-2.5 py-1 rounded-lg text-[11px] font-bold bg-teal-500 text-slate-950'
+          : 'sector-btn px-2.5 py-1 rounded-lg text-[11px] font-bold text-slate-400 hover:text-white';
+      });
+      renderRankedNodes();
+    }
+
+    function renderRankedNodes() {
+      const grid = document.getElementById('rankedNodesGrid');
+      const ranked = getRankedNodes().filter(n => state.sectorFilter === 'All' || n.sector === state.sectorFilter);
+
+      grid.innerHTML = ranked.map((n, i) => {
+        const tierBadge = n.weatherTier === 'GREEN'
+          ? 'bg-emerald-500/15 text-emerald-300 border-emerald-500/30'
+          : n.weatherTier === 'AMBER'
+            ? 'bg-amber-500/15 text-amber-300 border-amber-500/30'
+            : 'bg-rose-500/15 text-rose-300 border-rose-500/30';
+        const isSelected = n.id === state.destId;
+
+        return `
+          <div class="rounded-2xl p-3 bg-slate-900/90 border ${isSelected ? 'border-teal-400' : 'border-slate-800'} flex flex-col justify-between gap-2">
+            <div class="flex items-start justify-between gap-2">
+              <div class="min-w-0">
+                <div class="flex items-center gap-1.5">
+                  <span class="text-[10px] font-black text-slate-500">#${i + 1}</span>
+                  <h4 class="text-xs font-extrabold text-white truncate">${n.name}</h4>
+                </div>
+                <p class="text-[10px] text-slate-400 mt-0.5">${n.sector} • ${n.tier} • W=${n.W} • EMS ~${n.ems}m</p>
+              </div>
+              <span class="px-2 py-0.5 rounded-lg text-xs font-black border ${tierBadge}">${n.liveNops}</span>
+            </div>
+            <p class="text-[11px] text-slate-300 line-clamp-1">📍 ${n.staging}</p>
+            <div class="flex items-center gap-1.5 pt-1">
+              <button onclick="selectDestination('${n.id}'); switchTab('ar');" class="flex-1 py-1.5 rounded-xl bg-teal-500/20 hover:bg-teal-500/35 text-teal-300 text-[10px] font-bold border border-teal-500/30">AR Nav</button>
+              <button onclick="selectDestination('${n.id}'); switchTab('map');" class="flex-1 py-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 text-[10px] font-bold border border-slate-700">Map</button>
+              <button onclick="selectDestination('${n.id}'); preparePostForTarget();" class="flex-1 py-1.5 rounded-xl bg-sky-500/20 hover:bg-sky-500/35 text-sky-300 text-[10px] font-bold border border-sky-500/30">Social</button>
+            </div>
+          </div>
+        `;
+      }).join('');
+    }
+
+    function refreshAllViews() {
+      const origin = getOriginObj();
+      const dest = evaluateNode(getNodeById(state.destId));
+      const route = buildBigIslandRoute(origin, dest);
+      const ranked = getRankedNodes();
+
+      // Header Origin Subtitle
+      if (!state.userCoords.isLiveGps) {
+        document.getElementById('headerLocationSub').textContent = `Origin: ${origin.name.split(' (')[0]} (${origin.corridor}) • Big Island`;
+      }
+
+      // Header Weather Tier Pill
+      const tierBtn = document.getElementById('weatherTierBtn');
+      const tierDot = document.getElementById('weatherTierDot');
+      const tierLbl = document.getElementById('weatherTierLabel');
+      tierLbl.textContent = `${dest.weatherTier} • W ${dest.W}`;
+      if (dest.weatherTier === 'GREEN') {
+        tierBtn.className = 'hidden sm:flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl bg-emerald-500/15 border border-emerald-500/35 text-emerald-300 text-xs font-bold transition';
+        tierDot.className = 'w-2 h-2 rounded-full bg-emerald-400 animate-pulse';
+      } else if (dest.weatherTier === 'AMBER') {
+        tierBtn.className = 'hidden sm:flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl bg-amber-500/15 border border-amber-500/35 text-amber-300 text-xs font-bold transition';
+        tierDot.className = 'w-2 h-2 rounded-full bg-amber-400 animate-pulse';
+      } else {
+        tierBtn.className = 'hidden sm:flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl bg-rose-500/15 border border-rose-500/35 text-rose-300 text-xs font-bold transition';
+        tierDot.className = 'w-2 h-2 rounded-full bg-rose-500 animate-pulse';
+      }
+
+      // AR Banner Readout
+      document.getElementById('arNextAction').textContent = `Head ${cardinalLabel(route.bearing)} on ${origin.corridor} → ${dest.name.split(' (')[0]}`;
+      document.getElementById('arDistPill').textContent = `${route.miles} mi • ${route.minutes} min`;
+      document.getElementById('arSafetyCue').textContent = `⚠ ${dest.hazards} • Stage: ${dest.staging}`;
+      updateHeadingReadout();
+
+      // Sidebar Target Card
+      document.getElementById('sideTargetName').textContent = dest.name;
+      document.getElementById('sideTargetMeta').textContent = `${dest.sector} Hawaiʻi • ${dest.tier} • EMS ~${dest.ems} min`;
+      document.getElementById('sideTargetNops').textContent = dest.liveNops;
+      document.getElementById('sideOppScore').textContent = Math.round(dest.adjOpp);
+      document.getElementById('sideSafeScore').textContent = dest.safe;
+      document.getElementById('sideWeatherW').textContent = dest.W;
+      document.getElementById('sidePeakWindow').textContent = dest.peak;
+      document.getElementById('sideStaging').textContent = dest.staging;
+      document.getElementById('sideHazards').textContent = dest.hazards;
+      document.getElementById('sideMissionBadge').textContent = state.mission === 'commerce' ? 'Commerce' : state.mission === 'outreach' ? 'Outreach' : 'Safety';
+
+      // Sidebar Top 3 Dispatches
+      document.getElementById('topThreeList').innerHTML = ranked.slice(0, 3).map((n, idx) => `
+        <button onclick="selectDestination('${n.id}')" class="w-full text-left p-2.5 rounded-2xl bg-slate-900/90 hover:bg-slate-800 border ${n.id === dest.id ? 'border-teal-400/70' : 'border-slate-800'} flex items-center justify-between gap-2 transition">
+          <div class="min-w-0">
+            <div class="text-xs font-extrabold text-white truncate">${idx + 1}. ${n.name.split(' (')[0]}</div>
+            <div class="text-[10px] text-slate-400 truncate">${n.sector} • ${n.peak}</div>
+          </div>
+          <span class="px-2 py-1 rounded-lg bg-teal-500/15 text-teal-300 font-black text-xs shrink-0">${n.liveNops}</span>
+        </button>
+      `).join('');
+
+      // Live Island Triggers Feed
+      const triggers = [];
+      if (state.telemetry.hwy130Work) triggers.push({ col: 'text-orange-300 border-orange-500/30 bg-orange-500/10', txt: 'HDOT: Hwy 130 Orchidland & Makuʻu roundabouts active (+18 min Puna delay).' });
+      if (state.telemetry.cruise) triggers.push({ col: 'text-sky-300 border-sky-500/30 bg-sky-500/10', txt: 'PORT PULSE: Pride of America cruise surge active (Hilo Tue / Kailua Pier Wed).' });
+      if (state.telemetry.volcano) triggers.push({ col: 'text-rose-300 border-rose-500/30 bg-rose-500/10', txt: 'USGS HVO WATCH: Kīlauea summit fountaining — +200% Hwy 11 Volcano surge & elevated SO2.' });
+      if (state.telemetry.konaWind) triggers.push({ col: 'text-amber-300 border-amber-500/30 bg-amber-500/10', txt: 'NWS/DOH: Kona Wind reversal pushing volcanic haze (vog) NE into Hilo & Puna.' });
+      if (triggers.length === 0) triggers.push({ col: 'text-emerald-300 border-emerald-500/30 bg-emerald-500/10', txt: 'NOMINAL: Standard NE trade winds; normal county highway & Hele-On schedules.' });
+
+      document.getElementById('islandTriggersFeed').innerHTML = triggers.map(tr =>
+        `<div class="p-2.5 rounded-xl border ${tr.col}">${tr.txt}</div>`
+      ).join('');
+
+      // Street Map Route Summary & Turn Steps
+      document.getElementById('routeSummaryText').textContent = `${origin.name.split(' (')[0]} → ${dest.name.split(' (')[0]} • ${route.miles} mi • Est. ${route.minutes} min`;
+      document.getElementById('turnByTurnList').innerHTML = route.steps.map((s, idx) => `
+        <li class="flex items-start gap-2.5 p-2.5 rounded-xl bg-slate-900/80 border border-slate-800">
+          <span class="w-5 h-5 rounded-full ${s.icon === 'warn' ? 'bg-orange-500/20 text-orange-300' : 'bg-teal-500/20 text-teal-300'} font-extrabold text-[10px] flex items-center justify-center shrink-0 mt-0.5">${idx + 1}</span>
+          <div>
+            <div class="font-bold text-white">${s.text}</div>
+            <div class="text-[11px] text-slate-400 mt-0.5">${s.detail}</div>
+          </div>
+        </li>
+      `).join('');
+
+      document.getElementById('mapSafetyProtocolBox').innerHTML = `
+        <div class="font-bold text-amber-300 mb-1">Field Crossing & Staging Protocol — ${dest.name.split(' (')[0]}</div>
+        <div><strong>Safe Staging:</strong> ${dest.staging}. <strong>Hazard Watch:</strong> ${dest.hazards}. Mandatory ANSI Class 2 Hi-Vis near parking lots; active LED illumination after 17:30 HST (dark-sky corridor).</div>
+      `;
+
+      renderRankedNodes();
+      renderMapOverlays();
+      if (state.activeTab === 'social') renderSocialCanvas();
+    }
+
+    function resetTelemetryDefaults() {
+      state.telemetry = { rain: 1.5, wind: 14, aqi: 48, cruise: true, volcano: false, konaWind: false, hwy130Work: true };
+      document.getElementById('sliderRain').value = 1.5;
+      document.getElementById('sliderWind').value = 14;
+      document.getElementById('sliderAqi').value = 48;
+      document.getElementById('chkCruise').checked = true;
+      document.getElementById('chkVolcano').checked = false;
+      document.getElementById('chkKonaWind').checked = false;
+      document.getElementById('chkHwy130').checked = true;
+      syncSliderLabels();
+      refreshAllViews();
+      showToast('Telemetry restored to Dec 2026 Big Island baseline.', 'info');
+    }
+
+    function syncSliderLabels() {
+      document.getElementById('valRain').textContent = `${state.telemetry.rain} mm/hr`;
+      document.getElementById('valWind').textContent = `${state.telemetry.wind} mph`;
+      document.getElementById('valAqi').textContent = `${state.telemetry.aqi} AQI`;
+    }
+
+    function logSafetyCheckIn() {
+      const ok = document.getElementById('chkHiVis').checked && document.getElementById('chkHydration').checked && document.getElementById('chkOfflineMap').checked;
+      const now = new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+      const dest = getNodeById(state.destId).name.split(' (')[0];
+      if (!ok) {
+        showToast('Verify all 3 safety items (Hi-Vis, Hydration, Offline SOS) before field deployment!', 'warn');
+        return;
+      }
+      state.checkInTime = now;
+      document.getElementById('lastCheckInText').textContent = `✅ Verified Check-In logged at ${now} HST for ${dest} (Next due in 2 hrs).`;
+      showToast(`3-Point Safety Check-In logged at ${now} HST.`, 'success');
+    }
+
+    function openAndroidModal() {
+      const diag = [
+        { k: 'Camera API (AR)', v: !!(navigator.mediaDevices && navigator.mediaDevices.getUserMedia) ? 'Ready' : 'Sim Mode' },
+        { k: 'Geolocation GPS', v: 'geolocation' in navigator ? 'Ready' : 'Manual' },
+        { k: 'Compass / Gyro', v: 'DeviceOrientationEvent' in window ? 'Supported' : 'Touch Pan' },
+        { k: 'Android Web Share', v: 'share' in navigator ? 'Native' : 'Clipboard' }
+      ];
+      document.getElementById('sensorDiagList').innerHTML = diag.map(d => `
+        <div class="bg-slate-900 border border-slate-800 rounded-xl p-2.5 flex items-center justify-between">
+          <span class="text-slate-400 font-medium">${d.k}</span>
+          <span class="font-bold text-teal-300">${d.v}</span>
+        </div>
+      `).join('');
+      const m = document.getElementById('androidModal');
+      m.classList.remove('hidden');
+      m.classList.add('flex');
+    }
+
+    function closeAndroidModal() {
+      const m = document.getElementById('androidModal');
+      m.classList.add('hidden');
+      m.classList.remove('flex');
+    }
+
+    function showToast(msg, type = 'info') {
+      const container = document.getElementById('toastContainer');
+      const div = document.createElement('div');
+      const style = type === 'success'
+        ? 'bg-emerald-950/95 border-emerald-500/50 text-emerald-200'
+        : type === 'warn'
+          ? 'bg-amber-950/95 border-amber-500/50 text-amber-200'
+          : 'bg-slate-900/95 border-sky-500/50 text-sky-200';
+      div.className = `pointer-events-auto px-3.5 py-2.5 rounded-2xl border backdrop-blur-md shadow-xl text-xs font-semibold ${style} transition-all duration-300`;
+      div.textContent = msg;
+      container.appendChild(div);
+      setTimeout(() => {
+        div.style.opacity = '0';
+        setTimeout(() => div.remove(), 300);
+      }, 3200);
+    }
+
+    /* ============================================================================
+       8. BOOTSTRAP & EVENT BINDINGS (WINDOW ONLOAD)
+       ============================================================================ */
+    function populateSelectors() {
+      const origSel = document.getElementById('originSelect');
+      const destSel = document.getElementById('destSelect');
+      const opts = BIG_ISLAND_NODES.map(n => `<option value="${n.id}">${n.sector} • ${n.name}</option>`).join('');
+      origSel.innerHTML = opts;
+      destSel.innerHTML = opts;
+      origSel.value = state.originId;
+      destSel.value = state.destId;
+
+      origSel.addEventListener('change', e => {
+        state.originId = e.target.value;
+        state.userCoords.isLiveGps = false;
+        alignHeadingToTarget();
+        refreshAllViews();
+      });
+      destSel.addEventListener('change', e => {
+        state.destId = e.target.value;
+        alignHeadingToTarget();
+        refreshAllViews();
+      });
+    }
+
+    function bindArTouchAndMousePan() {
+      const vp = document.getElementById('arViewport');
+      const startPan = x => { state.isDraggingAr = true; state.lastDragX = x; };
+      const movePan = x => {
+        if (!state.isDraggingAr) return;
+        const dx = x - state.lastDragX;
+        state.lastDragX = x;
+        state.heading = (state.heading - dx * 0.45 + 360) % 360;
+        updateHeadingReadout();
+      };
+      const endPan = () => { state.isDraggingAr = false; };
+
+      vp.addEventListener('mousedown', e => { if (e.target.tagName !== 'BUTTON') startPan(e.clientX); });
+      window.addEventListener('mousemove', e => movePan(e.clientX));
+      window.addEventListener('mouseup', endPan);
+
+      vp.addEventListener('touchstart', e => {
+        if (e.target.tagName !== 'BUTTON' && e.touches.length === 1) startPan(e.touches[0].clientX);
+      }, { passive: true });
+      vp.addEventListener('touchmove', e => {
+        if (state.isDraggingAr && e.touches.length === 1) movePan(e.touches[0].clientX);
+      }, { passive: true });
+      vp.addEventListener('touchend', endPan, { passive: true });
+    }
+
+    function bindTelemetryInputs() {
+      document.getElementById('missionSelect').addEventListener('change', e => {
+        state.mission = e.target.value;
+        refreshAllViews();
+      });
+
+      document.getElementById('sliderRain').addEventListener('input', e => {
+        state.telemetry.rain = parseFloat(e.target.value);
+        syncSliderLabels();
+        refreshAllViews();
+      });
+      document.getElementById('sliderWind').addEventListener('input', e => {
+        state.telemetry.wind = parseFloat(e.target.value);
+        syncSliderLabels();
+        refreshAllViews();
+      });
+      document.getElementById('sliderAqi').addEventListener('input', e => {
+        state.telemetry.aqi = parseFloat(e.target.value);
+        syncSliderLabels();
+        refreshAllViews();
+      });
+
+      ['chkCruise', 'chkVolcano', 'chkKonaWind', 'chkHwy130'].forEach(id => {
+        document.getElementById(id).addEventListener('change', () => {
+          state.telemetry.cruise = document.getElementById('chkCruise').checked;
+          state.telemetry.volcano = document.getElementById('chkVolcano').checked;
+          state.telemetry.konaWind = document.getElementById('chkKonaWind').checked;
+          state.telemetry.hwy130Work = document.getElementById('chkHwy130').checked;
+          refreshAllViews();
+        });
+      });
+    }
+
+    window.addEventListener('resize', () => {
+      resizeArCanvas();
+      if (map) map.invalidateSize();
+    });
+
+    window.onload = function () {
+      populateSelectors();
+      bindArTouchAndMousePan();
+      bindTelemetryInputs();
+      syncSliderLabels();
+      resizeArCanvas();
+      alignHeadingToTarget();
+      refreshAllViews();
+      drawArFrame();
+    };
+  </script>
+</body>
+</html>

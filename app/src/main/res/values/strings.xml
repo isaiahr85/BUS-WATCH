@@ -1,0 +1,19 @@
+<resources>
+    <string name="app_name">Hele-On Twin</string>
+    <string name="nav_home">Home</string>
+    <string name="nav_live_map">Map</string>
+    <string name="nav_riders">Riders</string>
+    <string name="nav_verify_ai">Verify</string>
+    <string name="nav_analytics">AI</string>
+    <string name="startup_title">Hawaiʻi Island Transit Command</string>
+    <string name="startup_launch_map">Live Map</string>
+    <string name="startup_verify_photo">Photo AI</string>
+    <string name="startup_hero_cd">Animated Hele-On Twin Big Island Digital Twin Command Center</string>
+    <string name="startup_wayfinder_cd">Animated Hele-On bus riding around glowing Hawaiʻi Island wave highway</string>
+    <string name="startup_panorama_cd">High resolution Big Island Digital Twin Command Center panorama</string>
+    <string name="live_sim_label">Live Sim</string>
+    <string name="sync_nws_label">Sync Weather</string>
+    <string name="camera_permission_rationale">Camera permission lets you capture a live bus photograph for Gemini Vision verification.</string>
+    <string name="location_permission_rationale">Location permission finds your nearest Hawaiʻi Island bus stop and walking directions.</string>
+    <string name="independent_tool_notice">Independent Hawaiʻi Island community transit companion using public schedule timetables, open GIS maps, and NWS weather data. Not officially affiliated with the County of Hawaiʻi Mass Transit Agency (Hele-On).</string>
+</resources>

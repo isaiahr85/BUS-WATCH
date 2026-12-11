@@ -1,0 +1,776 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Hele-On Digital Twin Map</title>
+  <style>
+    * { box-sizing: border-box; }
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100%;
+      height: 100%;
+      min-height: 100vh;
+      background: #001D3D;
+      font-family: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      overflow: hidden;
+      user-select: none;
+      -webkit-user-select: none;
+    }
+    #map {
+      position: fixed;
+      inset: 0;
+      width: 100vw;
+      height: 100vh;
+      background: #001D3D;
+      display: none;
+      z-index: 2;
+    }
+    #fallback-canvas {
+      position: fixed;
+      inset: 0;
+      width: 100vw;
+      height: 100vh;
+      display: block;
+      touch-action: none;
+      z-index: 1;
+    }
+    .leaflet-container {
+      background: #001D3D !important;
+      width: 100% !important;
+      height: 100% !important;
+    }
+    .leaflet-control-attribution {
+      background: rgba(0, 29, 61, 0.82) !important;
+      color: #90E0EF !important;
+      font-size: 9px !important;
+    }
+    .leaflet-control-attribution a { color: #FFD166 !important; }
+    .bus-marker-wrap {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      pointer-events: auto;
+      cursor: pointer;
+    }
+    .bus-marker-wrap.selected {
+      transform: scale(1.16);
+    }
+    .bus-sprite {
+      width: 48px;
+      height: 48px;
+      object-fit: contain;
+      pointer-events: none;
+    }
+    .bus-badge {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      margin-top: -6px;
+      min-width: 38px;
+      height: 19px;
+      padding: 0 6px;
+      border-radius: 10px;
+      font-weight: 800;
+      font-size: 11px;
+      letter-spacing: 0.2px;
+      color: #001D3D;
+      border: 2px solid #F8FCFF;
+      box-shadow: 0 2px 6px rgba(0, 29, 61, 0.78);
+      white-space: nowrap;
+    }
+    .bus-marker-wrap.selected .bus-badge {
+      border-color: #FFD166;
+      box-shadow: 0 0 0 3px rgba(255, 209, 102, 0.55);
+    }
+    .bus-marker-wrap.recal .bus-badge {
+      border-color: #52B788;
+    }
+    .bus-marker-wrap.delayed .bus-badge {
+      border-color: #FF6B35;
+    }
+    .bus-delay-dot {
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      margin-left: 4px;
+      border: 1px solid #001D3D;
+    }
+    .stop-hub-icon {
+      width: 16px;
+      height: 16px;
+      border-radius: 50%;
+      background: #001D3D;
+      border: 3px solid #FFD166;
+      cursor: pointer;
+    }
+    .stop-std-icon {
+      width: 10px;
+      height: 10px;
+      border-radius: 50%;
+      background: #90E0EF;
+      border: 2px solid #001D3D;
+      cursor: pointer;
+    }
+  </style>
+</head>
+<body>
+  <canvas id="fallback-canvas"></canvas>
+  <div id="map"></div>
+
+  <script>
+    const HAWAII_COAST = [
+      [20.268, -155.835], [20.245, -155.740], [20.175, -155.605], [20.115, -155.495],
+      [20.065, -155.390], [19.995, -155.255], [19.910, -155.145], [19.815, -155.095],
+      [19.735, -155.085], [19.740, -155.015], [19.635, -154.960], [19.520, -154.810],
+      [19.445, -154.855], [19.355, -154.970], [19.275, -155.145], [19.225, -155.315],
+      [19.160, -155.455], [19.045, -155.565], [18.912, -155.681], [19.015, -155.785],
+      [19.115, -155.900], [19.280, -155.895], [19.455, -155.925], [19.605, -155.980],
+      [19.655, -156.015], [19.745, -156.058], [19.835, -155.995], [19.930, -155.895],
+      [20.035, -155.835], [20.155, -155.895], [20.245, -155.885], [20.268, -155.835]
+    ];
+
+    const ISLAND_TOWNS = [
+      { name: 'Hilo', lat: 19.7241, lon: -155.0868 },
+      { name: 'Kailua-Kona', lat: 19.6400, lon: -155.9969 },
+      { name: 'Waimea', lat: 20.0234, lon: -155.6728 },
+      { name: 'Pāhoa', lat: 19.4959, lon: -154.9462 },
+      { name: 'Volcano', lat: 19.4308, lon: -155.2361 },
+      { name: 'Waikoloa', lat: 19.9255, lon: -155.8866 },
+      { name: 'Honokaʻa', lat: 20.0778, lon: -155.4648 },
+      { name: 'Hāwī', lat: 20.2367, lon: -155.8303 },
+      { name: 'Nāʻālehu', lat: 19.0631, lon: -155.5861 },
+      { name: 'Ocean View', lat: 19.1066, lon: -155.7689 }
+    ];
+
+    window.__pendingPayload = null;
+    window.__pendingFocus = null;
+    window.__primaryEngine = null;
+    window.__canvasEngine = null;
+
+    window.updateMapState = function(payloadStr) {
+      try {
+        const data = typeof payloadStr === 'string' ? JSON.parse(payloadStr) : payloadStr;
+        window.__pendingPayload = data;
+        if (window.__primaryEngine) {
+          window.__primaryEngine.applyState(data);
+        } else if (window.__canvasEngine) {
+          window.__canvasEngine.applyState(data);
+        }
+      } catch (err) {
+        console.error('updateMapState parse error:', err);
+      }
+    };
+
+    window.focusPoint = function(lat, lon, zoom) {
+      window.__pendingFocus = { lat: Number(lat), lon: Number(lon), zoom: Number(zoom) || 12 };
+      if (window.__primaryEngine) {
+        window.__primaryEngine.focusPoint(window.__pendingFocus.lat, window.__pendingFocus.lon, window.__pendingFocus.zoom);
+      } else if (window.__canvasEngine) {
+        window.__canvasEngine.focusPoint(window.__pendingFocus.lat, window.__pendingFocus.lon, window.__pendingFocus.zoom);
+      }
+    };
+
+    window.invalidateMapSize = function() {
+      if (window.__primaryEngine && window.__primaryEngine.invalidateSize) {
+        window.__primaryEngine.invalidateSize();
+      }
+      if (window.__canvasEngine && window.__canvasEngine.resize) {
+        window.__canvasEngine.resize();
+      }
+    };
+
+    const spriteImages = {
+      active: new Image(),
+      delayed: new Image(),
+      verified: new Image()
+    };
+    spriteImages.active.src = 'icons/bus_active.png';
+    spriteImages.delayed.src = 'icons/bus_delayed.png';
+    spriteImages.verified.src = 'icons/bus_verified.png';
+
+    function drawRoundedRect(ctx, x, y, w, h, r) {
+      const radius = Math.min(r, w / 2, h / 2);
+      ctx.beginPath();
+      ctx.moveTo(x + radius, y);
+      ctx.arcTo(x + w, y, x + w, y + h, radius);
+      ctx.arcTo(x + w, y + h, x, y + h, radius);
+      ctx.arcTo(x, y + h, x, y, radius);
+      ctx.arcTo(x, y, x + w, y, radius);
+      ctx.closePath();
+    }
+
+    function buildBusMarkerDom(b, isSelected) {
+      const delayDotColor = b.delayMin >= 10 ? '#D62828' : (b.delayMin >= 5 ? '#FFBE0B' : '#52B788');
+      const isVerified = b.recalCount > 0;
+      const isDelayed = b.delayMin >= 5;
+      const spriteSrc = isVerified
+        ? 'icons/bus_verified.png'
+        : (isDelayed ? 'icons/bus_delayed.png' : 'icons/bus_active.png');
+      const wrapClasses = 'bus-marker-wrap' +
+        (isSelected ? ' selected' : '') +
+        (isVerified ? ' recal' : '') +
+        (isDelayed && !isVerified ? ' delayed' : '');
+      const html = '<div class="' + wrapClasses + '">' +
+        '<img class="bus-sprite" src="' + spriteSrc + '" alt="Bus ' + b.code + '" />' +
+        '<div class="bus-badge" style="background:' + (b.color || '#48CAE4') + ';">' +
+        '<span>Rt ' + b.code + '</span>' +
+        '<span class="bus-delay-dot" style="background:' + delayDotColor + ';"></span>' +
+        '</div></div>';
+      const key = spriteSrc + '|' + isSelected + '|' + delayDotColor + '|' + b.code + '|' + (b.color || '');
+      return { key, html };
+    }
+
+    // =========================================================================
+    // TIER 1: INSTANT INTERACTIVE 2D CANVAS MAP (0ms — zero blank screen)
+    // =========================================================================
+    function startInstantCanvasEngine() {
+      const canvas = document.getElementById('fallback-canvas');
+      const ctx = canvas.getContext('2d');
+      let state = window.__pendingPayload || { routes: [], stops: [], buses: [], overlays: { fleet: true, stops: true } };
+      const busAnim = {};
+      let active = true;
+      let lastFrameTs = 0;
+
+      let viewCenterLat = 19.60;
+      let viewCenterLon = -155.48;
+      let viewZoom = 1.0;
+      let dragging = false;
+      let lastPointerX = 0;
+      let lastPointerY = 0;
+      let dragDistance = 0;
+
+      function resize() {
+        const dpr = Math.min(window.devicePixelRatio || 1, 2);
+        const w = Math.max(1, window.innerWidth || document.documentElement.clientWidth || 360);
+        const h = Math.max(1, window.innerHeight || document.documentElement.clientHeight || 640);
+        canvas.width = Math.floor(w * dpr);
+        canvas.height = Math.floor(h * dpr);
+        ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      }
+      window.addEventListener('resize', resize);
+      resize();
+
+      function project(lat, lon) {
+        const w = Math.max(1, window.innerWidth || 360);
+        const h = Math.max(1, window.innerHeight || 640);
+        const baseScale = Math.min((w - 40) / 1.42, (h - 210) / 1.48) * viewZoom;
+        const x = (w / 2) + (lon - viewCenterLon) * baseScale;
+        const y = (h / 2) - (lat - viewCenterLat) * baseScale * 1.05;
+        return [x, y];
+      }
+
+      canvas.addEventListener('pointerdown', (ev) => {
+        dragging = true;
+        dragDistance = 0;
+        lastPointerX = ev.clientX;
+        lastPointerY = ev.clientY;
+      });
+      canvas.addEventListener('pointermove', (ev) => {
+        if (!dragging) return;
+        const dx = ev.clientX - lastPointerX;
+        const dy = ev.clientY - lastPointerY;
+        dragDistance += Math.hypot(dx, dy);
+        lastPointerX = ev.clientX;
+        lastPointerY = ev.clientY;
+        const w = Math.max(1, window.innerWidth || 360);
+        const h = Math.max(1, window.innerHeight || 640);
+        const baseScale = Math.min((w - 40) / 1.42, (h - 210) / 1.48) * viewZoom;
+        if (baseScale > 0) {
+          viewCenterLon -= dx / baseScale;
+          viewCenterLat += dy / (baseScale * 1.05);
+        }
+      });
+      canvas.addEventListener('pointerup', (ev) => {
+        dragging = false;
+        if (dragDistance > 12) return;
+        const rect = canvas.getBoundingClientRect();
+        const cx = ev.clientX - rect.left;
+        const cy = ev.clientY - rect.top;
+        for (const b of (state.buses || [])) {
+          const anim = busAnim[b.busId];
+          const [bx, by] = project(anim ? anim.curLat : b.lat, anim ? anim.curLon : b.lon);
+          if (Math.hypot(cx - bx, cy - by) <= 36) {
+            if (window.AndroidBridge && window.AndroidBridge.onBusClicked) window.AndroidBridge.onBusClicked(b.busId);
+            return;
+          }
+        }
+        for (const s of (state.stops || [])) {
+          const [sx, sy] = project(s.lat, s.lon);
+          if (Math.hypot(cx - sx, cy - sy) <= 24) {
+            if (window.AndroidBridge && window.AndroidBridge.onStopClicked) window.AndroidBridge.onStopClicked(s.id);
+            return;
+          }
+        }
+      });
+
+      function render(now) {
+        if (!active) return;
+        if (now - lastFrameTs < 33) {
+          requestAnimationFrame(render);
+          return;
+        }
+        lastFrameTs = now;
+
+        const w = Math.max(1, window.innerWidth || 360);
+        const h = Math.max(1, window.innerHeight || 640);
+
+        ctx.fillStyle = '#001D3D';
+        ctx.fillRect(0, 0, w, h);
+
+        ctx.strokeStyle = 'rgba(72, 202, 228, 0.08)';
+        ctx.lineWidth = 1;
+        for (let gx = 0; gx < w; gx += 48) {
+          ctx.beginPath(); ctx.moveTo(gx, 0); ctx.lineTo(gx, h); ctx.stroke();
+        }
+        for (let gy = 0; gy < h; gy += 48) {
+          ctx.beginPath(); ctx.moveTo(0, gy); ctx.lineTo(w, gy); ctx.stroke();
+        }
+
+        ctx.beginPath();
+        HAWAII_COAST.forEach((pt, idx) => {
+          const [x, y] = project(pt[0], pt[1]);
+          if (idx === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+        });
+        ctx.closePath();
+        ctx.fillStyle = '#174840';
+        ctx.fill();
+        ctx.strokeStyle = '#90E0EF';
+        ctx.lineWidth = 2;
+        ctx.stroke();
+
+        if (state.overlays && state.overlays.weather && state.weather) {
+          const [wx, wy] = project(19.65, -155.06);
+          const rain = state.weather.rainMmHr || 0;
+          const wr = (rain >= 10 ? 74 : 48) * viewZoom;
+          ctx.beginPath();
+          ctx.arc(wx, wy, wr, 0, Math.PI * 2);
+          ctx.fillStyle = state.weather.hasFlood ? 'rgba(214, 40, 40, 0.25)' : 'rgba(72, 202, 228, 0.20)';
+          ctx.fill();
+          ctx.strokeStyle = state.weather.hasFlood ? '#FF6B35' : '#48CAE4';
+          ctx.lineWidth = 1.5;
+          ctx.stroke();
+        }
+
+        if (state.overlays && state.overlays.traffic) {
+          (state.traffic || []).forEach(z => {
+            const [tx, ty] = project(z.lat, z.lon);
+            ctx.beginPath();
+            ctx.arc(tx, ty, (z.severity === 'HIGH' ? 15 : 10) * viewZoom, 0, Math.PI * 2);
+            ctx.fillStyle = z.severity === 'HIGH' ? 'rgba(214, 40, 40, 0.30)' : 'rgba(255, 190, 11, 0.26)';
+            ctx.fill();
+            ctx.strokeStyle = z.severity === 'HIGH' ? '#D62828' : '#FFBE0B';
+            ctx.lineWidth = 1.5;
+            ctx.stroke();
+          });
+        }
+
+        if (state.overlays && state.overlays.heatmap) {
+          (state.heatmap || []).forEach(hm => {
+            const [hx, hy] = project(hm.lat, hm.lon);
+            const r = (10 + (hm.intensity || 30) * 0.22) * viewZoom;
+            ctx.beginPath();
+            ctx.arc(hx, hy, r, 0, Math.PI * 2);
+            ctx.fillStyle = hm.intensity >= 65 ? 'rgba(255, 107, 53, 0.32)' : 'rgba(255, 209, 102, 0.26)';
+            ctx.fill();
+          });
+        }
+
+        (state.routes || []).forEach(r => {
+          const pts = r.points || [];
+          if (pts.length < 2) return;
+          ctx.beginPath();
+          pts.forEach((pt, idx) => {
+            const [x, y] = project(pt[0], pt[1]);
+            if (idx === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+          });
+          ctx.strokeStyle = 'rgba(0, 29, 61, 0.85)';
+          ctx.lineWidth = 6;
+          ctx.lineCap = 'round';
+          ctx.lineJoin = 'round';
+          ctx.stroke();
+          ctx.strokeStyle = r.color || '#48CAE4';
+          ctx.lineWidth = 3.5;
+          ctx.stroke();
+        });
+
+        ctx.font = 'bold 10px sans-serif';
+        ctx.textAlign = 'center';
+        ISLAND_TOWNS.forEach(t => {
+          const [tx, ty] = project(t.lat, t.lon);
+          ctx.fillStyle = '#FFD166';
+          ctx.fillText(t.name.toUpperCase(), tx, ty - 10);
+        });
+
+        if (state.overlays && state.overlays.stops) {
+          (state.stops || []).forEach(s => {
+            const [x, y] = project(s.lat, s.lon);
+            ctx.beginPath();
+            ctx.arc(x, y, s.isHub ? 6 : 3.5, 0, Math.PI * 2);
+            ctx.fillStyle = s.isHub ? '#001D3D' : '#90E0EF';
+            ctx.fill();
+            ctx.strokeStyle = s.isHub ? '#FFD166' : '#001D3D';
+            ctx.lineWidth = s.isHub ? 2.2 : 1.4;
+            ctx.stroke();
+          });
+        }
+
+        if (state.overlays && state.overlays.fleet) {
+          (state.buses || []).forEach(b => {
+            let anim = busAnim[b.busId];
+            if (!anim) {
+              anim = { fromLat: b.lat, fromLon: b.lon, curLat: b.lat, curLon: b.lon, toLat: b.lat, toLon: b.lon, startTime: now, duration: 1450 };
+              busAnim[b.busId] = anim;
+            }
+            const t = Math.min(1, Math.max(0, (now - anim.startTime) / anim.duration));
+            anim.curLat = anim.fromLat + (anim.toLat - anim.fromLat) * t;
+            anim.curLon = anim.fromLon + (anim.toLon - anim.fromLon) * t;
+            const [x, y] = project(anim.curLat, anim.curLon);
+
+            const img = b.recalCount > 0 ? spriteImages.verified : (b.delayMin >= 5 ? spriteImages.delayed : spriteImages.active);
+            if (img.complete && img.naturalWidth > 0) {
+              ctx.drawImage(img, x - 22, y - 28, 44, 44);
+            } else {
+              ctx.beginPath();
+              ctx.arc(x, y - 4, 13, 0, Math.PI * 2);
+              ctx.fillStyle = b.color || '#48CAE4';
+              ctx.fill();
+            }
+
+            const isSelected = state.selectedBusId === b.busId;
+            drawRoundedRect(ctx, x - 20, y + 12, 40, 17, 8);
+            ctx.fillStyle = b.color || '#48CAE4';
+            ctx.fill();
+            ctx.strokeStyle = isSelected ? '#FFD166' : '#F8FCFF';
+            ctx.lineWidth = isSelected ? 2.2 : 1.5;
+            ctx.stroke();
+
+            ctx.fillStyle = '#001D3D';
+            ctx.font = 'bold 10px sans-serif';
+            ctx.textAlign = 'center';
+            ctx.fillText('Rt ' + b.code, x, y + 24);
+          });
+        }
+
+        requestAnimationFrame(render);
+      }
+      requestAnimationFrame(render);
+
+      window.__canvasEngine = {
+        resize: resize,
+        stop: function() { active = false; },
+        focusPoint: function(lat, lon, zoom) {
+          viewCenterLat = lat;
+          viewCenterLon = lon;
+          viewZoom = zoom >= 12 ? 1.8 : (zoom >= 11 ? 1.4 : 1.0);
+        },
+        applyState: function(data) {
+          if (!data) return;
+          const now = performance.now();
+          (data.buses || []).forEach(b => {
+            const prev = busAnim[b.busId];
+            if (prev) {
+              const jump = Math.hypot(b.lat - prev.curLat, b.lon - prev.curLon);
+              prev.fromLat = jump > 0.25 ? b.lat : prev.curLat;
+              prev.fromLon = jump > 0.25 ? b.lon : prev.curLon;
+              prev.toLat = b.lat;
+              prev.toLon = b.lon;
+              prev.startTime = now;
+            } else {
+              busAnim[b.busId] = { fromLat: b.lat, fromLon: b.lon, curLat: b.lat, curLon: b.lon, toLat: b.lat, toLon: b.lon, startTime: now, duration: 1450 };
+            }
+          });
+          state = data;
+        }
+      };
+
+      if (window.__pendingPayload) window.__canvasEngine.applyState(window.__pendingPayload);
+      if (window.AndroidBridge && window.AndroidBridge.onMapReady) window.AndroidBridge.onMapReady();
+    }
+
+    // =========================================================================
+    // TIER 2: LIGHTWEIGHT 2D LEAFLET ENGINE (Zero WebGL — CARTO Voyager + Multi-Layer)
+    // =========================================================================
+    function startLeafletEngine() {
+      if (window.__primaryEngine) return;
+      try {
+        const mapEl = document.getElementById('map');
+        mapEl.style.display = 'block';
+
+        const map = L.map('map', {
+          center: [19.60, -155.48],
+          zoom: 9,
+          minZoom: 8,
+          maxZoom: 18,
+          zoomControl: false,
+          preferCanvas: true,
+          fadeAnimation: false,
+          zoomAnimation: true,
+          markerZoomAnimation: false
+        });
+        L.control.zoom({ position: 'bottomright' }).addTo(map);
+
+        const islandUnderlay = L.layerGroup().addTo(map);
+        L.polygon(HAWAII_COAST, {
+          color: '#90E0EF',
+          weight: 2,
+          fillColor: '#134652',
+          fillOpacity: 0.35,
+          interactive: false
+        }).addTo(islandUnderlay);
+
+        const initialKey = (window.__pendingPayload && window.__pendingPayload.cartoKey) || '';
+        const keySuffix = initialKey ? ('?key=' + encodeURIComponent(initialKey)) : '';
+
+        const baseLayers = {
+          voyager: L.tileLayer('https://{s}.basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}{r}.png' + keySuffix, {
+            attribution: '&copy; OpenStreetMap &copy; CARTO Voyager',
+            subdomains: 'abcd',
+            maxZoom: 19,
+            keepBuffer: 1
+          }),
+          transit: L.tileLayer('https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png' + keySuffix, {
+            attribution: '&copy; OpenStreetMap &copy; CARTO',
+            subdomains: 'abcd',
+            maxZoom: 19,
+            keepBuffer: 1
+          }),
+          street: L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
+            attribution: '&copy; OpenStreetMap contributors',
+            maxZoom: 19,
+            keepBuffer: 1
+          }),
+          satellite: L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}', {
+            attribution: 'Tiles &copy; Esri World Imagery',
+            maxZoom: 18,
+            keepBuffer: 1
+          }),
+          terrain: L.tileLayer('https://{s}.tile.opentopomap.org/{z}/{x}/{y}.png', {
+            attribution: '&copy; OpenTopoMap',
+            maxZoom: 17,
+            keepBuffer: 1
+          }),
+          hybrid: L.layerGroup([
+            L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}', { maxZoom: 18, keepBuffer: 1 }),
+            L.tileLayer('https://{s}.basemaps.cartocdn.com/rastertiles/voyager_only_labels/{z}/{x}/{y}{r}.png' + keySuffix, { subdomains: 'abcd', maxZoom: 18, keepBuffer: 1 })
+          ])
+        };
+
+        let activeBaseKey = (window.__pendingPayload && window.__pendingPayload.baseMode) || 'voyager';
+        if (!baseLayers[activeBaseKey]) activeBaseKey = 'voyager';
+        baseLayers[activeBaseKey].addTo(map);
+
+        const routeLayer = L.layerGroup().addTo(map);
+        const stopLayer = L.layerGroup().addTo(map);
+        const trafficLayer = L.layerGroup().addTo(map);
+        const weatherLayer = L.layerGroup().addTo(map);
+        const heatmapLayer = L.layerGroup().addTo(map);
+        const busLayer = L.layerGroup().addTo(map);
+
+        const busMarkers = {};
+        const busAnimState = {};
+        let lastRouteSig = '';
+        let lastStopSig = '';
+        let lastAnimFrame = 0;
+
+        function animateBusesFrame(now) {
+          if (now - lastAnimFrame >= 33) {
+            lastAnimFrame = now;
+            const ids = Object.keys(busAnimState);
+            for (let i = 0; i < ids.length; i++) {
+              const st = busAnimState[ids[i]];
+              const marker = busMarkers[ids[i]];
+              if (!st || !marker) continue;
+              const t = Math.min(1, Math.max(0, (now - st.startTime) / st.duration));
+              const nextLat = st.fromLat + (st.toLat - st.fromLat) * t;
+              const nextLon = st.fromLon + (st.toLon - st.fromLon) * t;
+              if (Math.abs(nextLat - st.curLat) > 1e-6 || Math.abs(nextLon - st.curLon) > 1e-6) {
+                st.curLat = nextLat;
+                st.curLon = nextLon;
+                marker.setLatLng([st.curLat, st.curLon]);
+              }
+            }
+          }
+          requestAnimationFrame(animateBusesFrame);
+        }
+        requestAnimationFrame(animateBusesFrame);
+
+        const engine = {
+          invalidateSize: () => map.invalidateSize(true),
+          focusPoint: (lat, lon, zoom) => map.setView([lat, lon], zoom || 12, { animate: true }),
+          applyState: function(data) {
+            if (!data) return;
+            if (data.baseMode && data.baseMode !== activeBaseKey && baseLayers[data.baseMode]) {
+              map.removeLayer(baseLayers[activeBaseKey]);
+              activeBaseKey = data.baseMode;
+              baseLayers[activeBaseKey].addTo(map);
+            }
+
+            const routeSig = (data.routes || []).map(r => r.routeId + ':' + r.color).join(',');
+            if (routeSig !== lastRouteSig) {
+              lastRouteSig = routeSig;
+              routeLayer.clearLayers();
+              (data.routes || []).forEach(r => {
+                L.polyline(r.points, { color: '#001D3D', weight: 7, opacity: 0.72 }).addTo(routeLayer);
+                L.polyline(r.points, { color: r.color || '#48CAE4', weight: 4.2, opacity: 0.96 }).addTo(routeLayer);
+              });
+            }
+
+            const showStops = !!(data.overlays && data.overlays.stops);
+            const stopSig = (showStops ? '1:' : '0:') + (data.stops || []).map(s => s.id).join(',');
+            if (stopSig !== lastStopSig) {
+              lastStopSig = stopSig;
+              stopLayer.clearLayers();
+              if (showStops) {
+                (data.stops || []).forEach(s => {
+                  const icon = L.divIcon({
+                    className: '',
+                    html: s.isHub ? '<div class="stop-hub-icon"></div>' : '<div class="stop-std-icon"></div>',
+                    iconSize: s.isHub ? [16, 16] : [10, 10],
+                    iconAnchor: s.isHub ? [8, 8] : [5, 5]
+                  });
+                  const m = L.marker([s.lat, s.lon], { icon }).addTo(stopLayer);
+                  m.on('click', () => {
+                    if (window.AndroidBridge && window.AndroidBridge.onStopClicked) window.AndroidBridge.onStopClicked(s.id);
+                  });
+                });
+              }
+            }
+
+            trafficLayer.clearLayers();
+            if (data.overlays && data.overlays.traffic) {
+              (data.traffic || []).forEach(z => {
+                const color = z.severity === 'HIGH' ? '#D62828' : '#FFBE0B';
+                L.circle([z.lat, z.lon], { radius: z.severity === 'HIGH' ? 3400 : 2200, color, fillColor: color, fillOpacity: 0.25, weight: 2, dashArray: '5,5' }).addTo(trafficLayer);
+              });
+            }
+
+            weatherLayer.clearLayers();
+            if (data.overlays && data.overlays.weather && data.weather) {
+              const rain = data.weather.rainMmHr || 0;
+              L.circle([19.65, -155.06], {
+                radius: rain >= 10 ? 28000 : 16500,
+                color: data.weather.hasFlood ? '#D62828' : '#48CAE4',
+                fillColor: data.weather.hasFlood ? '#D62828' : '#48CAE4',
+                fillOpacity: Math.min(0.42, Math.max(0.14, rain / 22)),
+                weight: 1.8,
+                dashArray: '6,6'
+              }).addTo(weatherLayer);
+            }
+
+            heatmapLayer.clearLayers();
+            if (data.overlays && data.overlays.heatmap) {
+              (data.heatmap || []).forEach(h => {
+                const heatColor = h.intensity >= 65 ? '#FF6B35' : (h.intensity >= 40 ? '#FFD166' : '#52B788');
+                L.circle([h.lat, h.lon], { radius: 1900 + (h.intensity * 45), color: 'transparent', fillColor: heatColor, fillOpacity: 0.36 }).addTo(heatmapLayer);
+              });
+            }
+
+            const showFleet = !!(data.overlays && data.overlays.fleet);
+            const activeIds = new Set();
+            const now = performance.now();
+            if (showFleet) {
+              (data.buses || []).forEach(b => {
+                activeIds.add(b.busId);
+                const isSelected = data.selectedBusId === b.busId;
+                const dom = buildBusMarkerDom(b, isSelected);
+                const icon = L.divIcon({ className: '', html: dom.html, iconSize: [54, 62], iconAnchor: [27, 31] });
+                const existingMarker = busMarkers[b.busId];
+                const existingAnim = busAnimState[b.busId];
+                if (existingMarker && existingAnim) {
+                  const jump = Math.hypot(b.lat - existingAnim.curLat, b.lon - existingAnim.curLon);
+                  existingAnim.fromLat = jump > 0.25 ? b.lat : existingAnim.curLat;
+                  existingAnim.fromLon = jump > 0.25 ? b.lon : existingAnim.curLon;
+                  existingAnim.toLat = b.lat;
+                  existingAnim.toLon = b.lon;
+                  existingAnim.startTime = now;
+                  if (existingAnim.iconKey !== dom.key) {
+                    existingAnim.iconKey = dom.key;
+                    existingMarker.setIcon(icon);
+                  }
+                  existingMarker.setZIndexOffset(isSelected ? 1000 : 600);
+                } else {
+                  const marker = L.marker([b.lat, b.lon], { icon, zIndexOffset: isSelected ? 1000 : 600 }).addTo(busLayer);
+                  marker.on('click', () => {
+                    if (window.AndroidBridge && window.AndroidBridge.onBusClicked) window.AndroidBridge.onBusClicked(b.busId);
+                  });
+                  busMarkers[b.busId] = marker;
+                  busAnimState[b.busId] = {
+                    fromLat: b.lat,
+                    fromLon: b.lon,
+                    curLat: b.lat,
+                    curLon: b.lon,
+                    toLat: b.lat,
+                    toLon: b.lon,
+                    startTime: now,
+                    duration: 1450,
+                    iconKey: dom.key
+                  };
+                }
+              });
+            }
+
+            Object.keys(busMarkers).forEach(id => {
+              if (!activeIds.has(id)) {
+                busLayer.removeLayer(busMarkers[id]);
+                delete busMarkers[id];
+                delete busAnimState[id];
+              }
+            });
+          }
+        };
+
+        window.__primaryEngine = engine;
+        if (window.__canvasEngine) window.__canvasEngine.stop();
+        document.getElementById('fallback-canvas').style.display = 'none';
+
+        if (window.__pendingPayload) engine.applyState(window.__pendingPayload);
+        if (window.__pendingFocus) engine.focusPoint(window.__pendingFocus.lat, window.__pendingFocus.lon, window.__pendingFocus.zoom);
+        if (window.AndroidBridge && window.AndroidBridge.onMapReady) window.AndroidBridge.onMapReady();
+
+        const syncSize = () => map.invalidateSize(true);
+        setTimeout(syncSize, 150);
+        setTimeout(syncSize, 600);
+        window.addEventListener('resize', syncSize);
+      } catch (err) {
+        console.error('Leaflet init failed, keeping instant 2D canvas:', err);
+        document.getElementById('map').style.display = 'none';
+      }
+    }
+
+    const LEAFLET_CDNS = [
+      { css: 'https://unpkg.com/leaflet@1.9.4/dist/leaflet.css', js: 'https://unpkg.com/leaflet@1.9.4/dist/leaflet.js' },
+      { css: 'https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.css', js: 'https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.js' }
+    ];
+
+    function tryLoadLeaflet(index) {
+      if (typeof L !== 'undefined') {
+        startLeafletEngine();
+        return;
+      }
+      if (index >= LEAFLET_CDNS.length) return;
+      const cdn = LEAFLET_CDNS[index];
+      const link = document.createElement('link');
+      link.rel = 'stylesheet';
+      link.href = cdn.css;
+      document.head.appendChild(link);
+
+      const script = document.createElement('script');
+      script.src = cdn.js;
+      script.async = true;
+      script.onload = () => {
+        if (typeof L !== 'undefined') startLeafletEngine();
+        else tryLoadLeaflet(index + 1);
+      };
+      script.onerror = () => tryLoadLeaflet(index + 1);
+      document.head.appendChild(script);
+    }
+
+    // Boot 0ms Instant 2D Canvas Map immediately, then upgrade to lightweight 2D Leaflet (CARTO Voyager + Multi-Layer)
+    startInstantCanvasEngine();
+    tryLoadLeaflet(0);
+  </script>
+</body>
+</html>
